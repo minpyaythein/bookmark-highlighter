@@ -1,0 +1,95 @@
+# Bookmark Highlighter Development Log
+
+A specific, dated record of what was built and decided. Read this when picking up after a break.
+
+---
+
+## Project at a glance
+
+- **Workspace**: `/Users/minpyaythein/Desktop/Study/Claude-Environment/bookmark-highlighter`
+- **What it is**: Chrome MV3 extension that marks tiles/links already in your existing bookmarks
+- **Stack**: plain JS (no framework, no build step), Chrome 111+; tests: `node:test` (Node 22+) + `@playwright/test` 1.65
+- **Hosting**: local only (load unpacked from `extension/`); `npm run zip` for a Web Store package
+- **Repo**: https://github.com/minpyaythein/bookmark-highlighter (private)
+- **Permissions**: `bookmarks`, `storage` only; `"incognito": "spanning"`
+
+---
+
+## Phase 1: v0.1 — matcher, worker, content script, UI, tests (2026-12-11)
+
+### 1.1 Spec and design intake (2026-12-11)
+- Requirements came from the user's brief; UI from the "Bookmark Highlighter Final" design
+  export (a self-unpacking bundle). Unpacked its gzip/base64 manifest to read the real
+  markup, tokens and interaction logic: marker **1a** (ring + solid pill, hanging ★ on
+  links), icon **1d** (star tile), popup **1f** (count-first, Exact/Series segment),
+  options **1h** (marker style + preview, disabled sites, custom rules with a URL tester).
+- Copied the design to `docs/design/bookmark-highlighter-final.html` and wrote the spec
+  at `docs/superpowers/specs/2026-12-11-bookmark-highlighter-design.md`.
+- Layout decision: the extension lives in `extension/` so loading it unpacked never pulls
+  in `node_modules`.
+
+### 1.2 `lib.js` matcher, test-first (2026-12-11)
+- Wrote `tests/unit/lib.test.js` first (red: module missing), then `extension/lib.js`.
+  21 tests: every YouTube URL form → `youtube:<id>`, different IDs differ, non-video
+  YouTube URLs → `null`, generic normalization (www./m., hash, trailing slash, tracking
+  params, sorted params, ports), custom rules (+ precedence and invalid patterns),
+  `testRule`/`validatePattern` for the options page, badge/CSS helpers.
+- `lib.js` is a classic script with a UMD-style footer: `importScripts` in the worker,
+  a manifest content-script entry, `<script>` in popup/options, `require` in Node.
+- **Gotcha**: `node --test tests/unit/` (a directory argument) was treated as a single file
+  on Node 25 and "failed" with no tests. Switched to a quoted glob,
+  `node --test "tests/unit/*.test.js"` (globs need Node 21+).
+
+### 1.3 Service worker + content script (2026-12-11)
+- `background.js`: lazy `getIndex()` builds `Map<site, Set<key>>` from `getTree()`.
+  Bookmark events and `customRules` changes null the index immediately and debounce
+  (400 ms) the `indexChanged` broadcast. Import begin/end is coalesced into one rebuild.
+  It answers `getKeys(host)` with one site's keys and sets per-tab badge text (`99+` cap).
+- `content.js`: scan → diff → unmark stale → mark → report count. Tiles get
+  `data-bh-saved="tile"` (outline + `::after` badge); text links get `"link"` (tint +
+  hanging ★). It only observes on sites with ≥1 bookmark. The debounce is 250 ms with a
+  1 s max wait so pages that never stop mutating are still rescanned.
+- Toolbar icons rendered from an SVG by `scripts/make-icons.js` (Playwright screenshot,
+  transparent background) at 16/32/48/128. The PNGs are committed, so the extension still
+  has no build step.
+
+### 1.4 Popup + options (2026-12-11)
+- Popup: per-site switch (writes `disabledSites`), live count via `getStatus`, Exact/Series
+  segment with Series disabled ("soon"; `matchModes[site]` already stored), Options link.
+- Options: swatches (badge ink is a deep shade per hue), badge text + presets, outline
+  switch, live preview, disabled-sites list, custom rules table + form with a live
+  "Content ID → …" tester. A rule can only be saved with a valid regex that has a
+  capture group (`validatePattern`). All user text is rendered via `textContent`.
+- Theme follows `prefers-color-scheme`; the design's Dark/Light switch was a canvas
+  mock-up control, not a feature.
+- **Gotcha**: `tab.url` is **not** visible to the popup. Content-script `matches` don't
+  count as host permission for the tabs API, and there's no `tabs` permission. So the
+  popup can't tell a `chrome://` page from a web tab that was open before install, and
+  shows one "Not available here — reload if this is a web page" message.
+
+### 1.5 E2E tests + a real bug they caught (2026-12-11)
+- `tests/e2e/` — Playwright persistent context + `channel: 'chromium'` (headless
+  extensions), worker-scoped local HTTP server, bookmarks via `sw.evaluate`, fake YouTube
+  via `context.route`. 11 tests: static + lazy links, live bookmark add/remove, an idle
+  site waking up, pause/resume, marker settings, YouTube tile recycling (stale unmark),
+  custom rule end-to-end through the options page, rule validation, popup smoke,
+  options lists.
+- Sanity check: sabotaged the unmark loop (`if (false && …)`). The YouTube recycling
+  test failed as expected, then the code was restored.
+- **Bug**: `scan()` called `ensureStyle()`, which reassigned the `<style>` text on every
+  scan. That's a childList mutation, so it fired our own observer and caused a rescan
+  roughly every 250 ms forever. Added a "goes quiet after marking" e2e test (it failed
+  with 6 DOM writes in 1.5 s), then fixed it by writing the sheet only when the CSS
+  changes. Now 0 writes.
+- Badge colours are now set at every worker start instead of only on
+  `onInstalled`/`onStartup`.
+- Final state: 21/21 unit, 11/11 e2e passing.
+
+---
+
+## Frozen facts (keep consistent everywhere)
+
+- Permissions are exactly `bookmarks` + `storage`; settings are `chrome.storage.local`, never sync.
+- YouTube keys are `youtube:<11-char id>`; custom-rule keys are `id:<capture group 1>`.
+- Precedence: custom rule > adapter > generic.
+- Series mode is **not built** in v0.1 (UI shows it disabled).

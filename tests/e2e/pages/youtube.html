@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fake YouTube listing</title>
+    <style>
+      body { font: 14px system-ui, sans-serif; padding: 24px; }
+      #contents { display: grid; grid-template-columns: repeat(3, 240px); gap: 16px; }
+      ytd-rich-item-renderer { display: block; }
+      ytd-rich-item-renderer img { display: block; width: 240px; height: 135px; background: #ccc; }
+    </style>
+  </head>
+  <body>
+    <!-- Served at https://www.youtube.com/ via page.route(); mimics YouTube's tile markup. -->
+    <div id="contents">
+      <ytd-rich-item-renderer id="tile-a">
+        <a class="thumb" href="/watch?v=AAAAAAAAAAA"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" /></a>
+        <a class="title" href="/watch?v=AAAAAAAAAAA&amp;pp=xyz">Video A</a>
+        <a class="channel" href="/@SomeChannel">Some Channel</a>
+      </ytd-rich-item-renderer>
+      <ytd-rich-item-renderer id="tile-b">
+        <a class="thumb" href="/watch?v=BBBBBBBBBBB"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" /></a>
+        <a class="title" href="/watch?v=BBBBBBBBBBB">Video B</a>
+        <a class="channel" href="/@SomeChannel">Some Channel</a>
+      </ytd-rich-item-renderer>
+      <ytd-rich-item-renderer id="tile-c">
+        <a class="thumb" href="/shorts/CCCCCCCCCCC"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" /></a>
+        <a class="title" href="/shorts/CCCCCCCCCCC">Short C</a>
+      </ytd-rich-item-renderer>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,183 @@
+/* Bookmark Highlighter — design tokens (from docs/design/bookmark-highlighter-final.html).
+   Dark is the default; light follows the browser theme via prefers-color-scheme.
+   data-bh-theme="dark" | "light" on <html> forces one or the other. */
+:root,
+[data-bh-theme="dark"] {
+  /* Accent */
+  --bh-accent: #22c55e;
+  --bh-accent-hover: #16a34a;
+  --bh-accent-ink: #052e16;
+  --bh-accent-text: #4ade80;
+  --bh-accent-soft: rgb(34 197 94 / 0.14);
+  /* Extension UI surfaces (dark) */
+  --bh-bg: #0e100f;
+  --bh-surface: #161917;
+  --bh-surface-2: #1e2220;
+  --bh-border: #2a2f2c;
+  --bh-border-strong: #3a413d;
+  --bh-text: #eceeed;
+  --bh-text-muted: #9ba39e;
+  --bh-danger: #f87171;
+  --bh-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-bh-theme="dark"]) {
+    --bh-accent-text: #15803d;
+    --bh-accent-soft: rgb(34 197 94 / 0.12);
+    --bh-bg: #ffffff;
+    --bh-surface: #f6f7f6;
+    --bh-surface-2: #eceeec;
+    --bh-border: #e1e4e2;
+    --bh-border-strong: #c9cecb;
+    --bh-text: #121413;
+    --bh-text-muted: #5c6560;
+    --bh-danger: #dc2626;
+    --bh-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
+    color-scheme: light;
+  }
+}
+
+[data-bh-theme="light"] {
+  --bh-accent-text: #15803d;
+  --bh-accent-soft: rgb(34 197 94 / 0.12);
+  --bh-bg: #ffffff;
+  --bh-surface: #f6f7f6;
+  --bh-surface-2: #eceeec;
+  --bh-border: #e1e4e2;
+  --bh-border-strong: #c9cecb;
+  --bh-text: #121413;
+  --bh-text-muted: #5c6560;
+  --bh-danger: #dc2626;
+  --bh-shadow: 0 12px 32px rgb(0 0 0 / 0.12);
+  color-scheme: light;
+}
+
+:root {
+  /* Type */
+  --bh-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --bh-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --bh-text-xs: 11px;
+  --bh-text-sm: 12px;
+  --bh-text-md: 13px;
+  --bh-text-lg: 15px;
+  --bh-text-count: 40px;
+  /* Shape & spacing */
+  --bh-radius-sm: 6px;
+  --bh-radius-md: 8px;
+  --bh-radius-lg: 12px;
+  --bh-radius-pill: 999px;
+  --bh-space-1: 4px;
+  --bh-space-2: 8px;
+  --bh-space-3: 12px;
+  --bh-space-4: 16px;
+  --bh-space-5: 24px;
+  --bh-control-h: 34px;
+  --bh-popup-width: 320px;
+  /* Page marker preview (options page) */
+  --bh-marker: #22c55e;
+  --bh-marker-ink: #052e16;
+  --bh-marker-width: 2px;
+  --bh-marker-halo: rgb(0 0 0 / 0.35);
+  --bh-link-bg: color-mix(in srgb, var(--bh-marker) 18%, transparent);
+}
+
+/* Shared bits used by both popup and options */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bh-bg);
+  color: var(--bh-text);
+  font-family: var(--bh-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+.bh-logo {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  background: var(--bh-accent);
+  color: var(--bh-accent-ink);
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* Toggle switch: a <button role="switch" aria-checked> */
+.bh-switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border: 0;
+  border-radius: 10px;
+  padding: 0;
+  cursor: pointer;
+  background: var(--bh-border-strong);
+  transition: background 0.15s;
+}
+.bh-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  transition: transform 0.15s;
+}
+.bh-switch[aria-checked="true"] {
+  background: var(--bh-accent);
+}
+.bh-switch[aria-checked="true"]::after {
+  transform: translateX(16px);
+}
+.bh-switch:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+.bh-switch:focus-visible,
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--bh-accent);
+  outline-offset: 2px;
+}
+
+.bh-input {
+  height: var(--bh-control-h);
+  padding: 0 10px;
+  width: 100%;
+  border: 1px solid var(--bh-border-strong);
+  border-radius: 8px;
+  background: var(--bh-bg);
+  color: var(--bh-text);
+  font: 13px var(--bh-font);
+  outline: none;
+}
+.bh-input:focus {
+  border-color: var(--bh-accent);
+  box-shadow: 0 0 0 3px var(--bh-accent-soft);
+}
+.bh-input.mono {
+  font: 12px var(--bh-font-mono);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

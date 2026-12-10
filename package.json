@@ -1,0 +1,16 @@
+{
+  "name": "bookmark-highlighter",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Chrome MV3 extension that marks tiles and links you have already bookmarked.",
+  "scripts": {
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "test:e2e": "playwright test",
+    "test:all": "npm test && npm run test:e2e",
+    "icons": "node scripts/make-icons.js",
+    "zip": "cd extension && zip -r ../bookmark-highlighter.zip . -x '.*'"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

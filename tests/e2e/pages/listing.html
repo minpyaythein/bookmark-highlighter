@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Listing fixture</title>
+    <style>
+      body { font: 14px system-ui, sans-serif; padding: 24px 40px; }
+      .grid { display: grid; grid-template-columns: repeat(3, 200px); gap: 16px; }
+      .card { display: block; border-radius: 10px; }
+      .card img { display: block; width: 200px; height: 112px; border-radius: 10px; background: #d9d4c7; }
+      li { padding: 6px 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Listing</h1>
+
+    <!-- Image links: marked as tiles (outline + badge) -->
+    <div class="grid">
+      <a class="card" id="card-1" href="/item/1"><img alt="Item 1" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" /></a>
+      <a class="card" id="card-2" href="/item/2?utm_source=newsletter&amp;utm_medium=email"><img alt="Item 2" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" /></a>
+      <a class="card" id="card-3" href="/item/3"><img alt="Item 3" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" /></a>
+    </div>
+
+    <!-- Text links: marked with the text-style highlight -->
+    <ul>
+      <li><a id="text-4" href="/item/4/">Item four</a></li>
+      <li><a id="text-5" href="/item/5">Item five</a></li>
+      <li><a id="text-4-again" href="/item/4#comments">Item four (comments)</a></li>
+    </ul>
+
+    <div id="lazy"></div>
+    <script>
+      // A link that shows up after load, like infinite scroll.
+      setTimeout(() => {
+        const a = document.createElement('a');
+        a.id = 'lazy-6';
+        a.href = '/item/6#reviews';
+        a.textContent = 'Item six (added later)';
+        document.getElementById('lazy').append(a);
+      }, 800);
+    </script>
+  </body>
+</html>

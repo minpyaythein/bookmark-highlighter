@@ -1,0 +1,100 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A Chrome MV3 extension that marks tiles and links on any site whose URL is already in
+the user's existing bookmarks. YouTube has a dedicated adapter; every other site uses a
+generic URL normalizer; users can add regex "custom site rules". Plain JS, **no
+framework, no build step** — `extension/` is loaded unpacked as-is.
+
+`ARCHITECTURE.md` explains the design and the why; `DEVELOPMENT_LOG.md` is the dated
+build record; `docs/superpowers/specs/` holds the approved spec; `docs/design/` holds the
+UI design file the popup/options/marker were built from (open it in a browser).
+
+## Commands
+
+```bash
+npm install && npx playwright install chromium   # once (Playwright is the only devDependency)
+
+npm test              # unit tests: node --test on tests/unit (lib.js URL normalization)
+npm run test:e2e      # Playwright: loads extension/ unpacked in Chromium (headless)
+npm run test:all
+npm run icons         # re-render extension/icons/*.png from scripts/make-icons.js
+npm run zip           # bookmark-highlighter.zip of extension/ for the Web Store
+
+node --test --test-name-pattern "YouTube" "tests/unit/*.test.js"   # subset of unit tests
+npx playwright test -g "recycled"                                   # one e2e test
+```
+
+Manual run: `chrome://extensions` → Developer mode → **Load unpacked** → pick the
+`extension/` folder (not the repo root — that would pull in `node_modules`). After code
+changes press the reload icon on the extension card, then reload the target tab.
+
+## Non-obvious architecture
+
+**Everything is keyed as `{site, key}` by one pure function** — `createMatcher(rules).parse(url)`
+in `extension/lib.js`. Two URLs are "the same" iff their `{site, key}` match. The
+background indexes bookmarks as `Map<site, Set<key>>`; content scripts parse page links
+with the same matcher. If you change normalization, both sides change together — and
+add unit tests for both the "must match" and "must not match" cases.
+
+**`lib.js` must stay a classic script with zero imports.** It is loaded by
+`importScripts` (worker), as a manifest content-script entry, by `<script>` in
+popup/options, and by `require` in Node tests. The UMD-ish footer handles all four.
+
+**Adapters return `null` for URLs they can't identify** (e.g. YouTube channel links).
+Don't "helpfully" fall back to generic keys for adapter hosts: a channel bookmark would
+then mark every video tile containing that channel link. Precedence is
+custom rule > adapter > generic.
+
+**Pages only get their own site's keys** (`getKeys(host)`), and only sites with ≥1
+bookmark get a MutationObserver. Cross-site links (an article on HN pointing at
+example.com) are intentionally not matched in v0.1.
+
+**Every scan unmarks stale elements first.** YouTube recycles tile elements and swaps
+hrefs. Marking is attributes (`data-bh-saved="tile|link"`, plus `data-bh-pos` /
+`data-bh-disp` when we had to touch inline `position`/`display`) + one injected `<style>`.
+Never insert nodes into host pages, and never write to the DOM in a scan unless
+something changed — our own childList mutation would retrigger the observer
+(this bug happened once; the "goes quiet" e2e test guards it).
+
+**The index is in memory and disposable.** The MV3 worker dies when idle; `getIndex()`
+rebuilds lazily. Bookmark events set `indexPromise = null` immediately (no stale reads)
+and debounce only the tab notification (`indexChanged`). Imports are coalesced via
+`onImportBegan/Ended`.
+
+**Settings are `chrome.storage.local` only, never sync.** Shape: `lib.defaultSettings()`.
+Popup/options write storage; content scripts react through `storage.onChanged`
+(`marker`, `disabledSites`); `customRules` changes go through the background (rebuild →
+`indexChanged`).
+
+**No `tabs` permission.** The popup cannot read `tab.url`; it asks the content script
+(`getStatus`) instead. Don't add permissions casually — minimal permissions is a
+requirement.
+
+**Series mode is reserved, not built.** The popup shows it disabled; `matchModes[site]`
+is stored. See ARCHITECTURE.md §8 / the spec for the planned shape.
+
+## Layout
+
+- `extension/manifest.json` — MV3 manifest (permissions: bookmarks, storage).
+- `extension/lib.js` — matcher, adapters, settings defaults, small helpers.
+- `extension/background.js` — index, bookmark/storage listeners, `getKeys`, badge.
+- `extension/content.js` — scan / mark / unmark / observe; `getStatus` for the popup.
+- `extension/popup/`, `extension/options/` — UI per the design; `extension/ui/tokens.css` shared tokens.
+- `tests/unit/` — node:test; `tests/e2e/` — Playwright fixtures, spec, fixture pages.
+- `scripts/make-icons.js` — dev-only icon renderer (PNG output is committed).
+
+## Adding a site adapter
+
+Append an object to `ADAPTERS` in `lib.js`: `{ name, hosts[], id(url) -> id|null,
+tileSelector? }`. Add unit tests (all URL forms → same key, different IDs differ,
+non-content URLs → null). If the site recycles DOM, add an e2e case like the YouTube one
+(routed fake page).
+
+## Docs policy
+
+Keep `README.md`/`README.ja.md` (lockstep), `ARCHITECTURE.md` and `DEVELOPMENT_LOG.md`
+updated as development proceeds — dated entries, real code snippets.

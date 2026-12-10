@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Bookmark Highlighter</title>
+    <link rel="stylesheet" href="../ui/tokens.css" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="head">
+        <span class="bh-logo" aria-hidden="true">★</span>
+        <span class="title">Bookmark Highlighter</span>
+      </header>
+
+      <section class="site-row">
+        <div class="site-text">
+          <span class="muted-sm">Highlight on this site</span>
+          <span class="domain" id="domain">—</span>
+        </div>
+        <button class="bh-switch" id="site-toggle" role="switch" aria-checked="false" aria-label="Highlight on this site" disabled></button>
+      </section>
+
+      <section class="status" id="status" aria-live="polite">
+        <div class="count-line" id="state-on" hidden>
+          <span class="count" id="count">0</span>
+          <span class="muted-md" id="count-label">saved items on this page</span>
+        </div>
+        <div class="message" id="state-msg" hidden>
+          <span class="message-title" id="msg-title"></span>
+          <span class="muted-sm" id="msg-body"></span>
+        </div>
+      </section>
+
+      <section class="mode">
+        <span class="section-label" id="mode-label">Match mode</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="mode-label">
+          <button type="button" role="radio" id="mode-exact" aria-checked="true">Exact</button>
+          <button type="button" role="radio" id="mode-series" aria-checked="false" disabled title="Series matching is coming in a later version">
+            Series <span class="soon">soon</span>
+          </button>
+        </div>
+        <span class="muted-sm desc" id="mode-desc">Marks a tile only when that exact episode or chapter is bookmarked.</span>
+      </section>
+
+      <footer class="foot">
+        <span class="muted-sm">Local only</span>
+        <a href="#" id="open-options">Options →</a>
+      </footer>
+    </main>
+    <script src="../lib.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

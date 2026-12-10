@@ -1,0 +1,220 @@
+'use strict';
+// Unit tests for extension/lib.js — URL -> {site, key} normalization.
+// Run with `npm test` (node:test, no dependencies).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const L = require('../../extension/lib.js');
+
+const ID = 'dQw4w9WgXcQ';
+const OTHER = 'aBcDeFgHiJk';
+
+test('YouTube: the same video in every URL form maps to one key', () => {
+  const m = L.createMatcher();
+  const forms = [
+    `https://www.youtube.com/watch?v=${ID}`,
+    `http://youtube.com/watch?v=${ID}`,
+    `https://m.youtube.com/watch?feature=share&v=${ID}`,
+    `https://www.youtube.com/watch?v=${ID}&t=42s&list=PLx&index=3`,
+    `https://www.youtube.com/watch?v=${ID}#comments`,
+    `https://youtu.be/${ID}`,
+    `https://youtu.be/${ID}?si=AbCdEf&t=10`,
+    `https://www.youtube.com/shorts/${ID}`,
+    `https://www.youtube.com/shorts/${ID}/`,
+    `https://www.youtube.com/live/${ID}?feature=share`,
+    `https://www.youtube.com/embed/${ID}?autoplay=1`,
+    `https://www.youtube-nocookie.com/embed/${ID}`,
+    `https://music.youtube.com/watch?v=${ID}`,
+  ];
+  for (const url of forms) {
+    assert.deepEqual(m.parse(url), { site: 'youtube', key: `youtube:${ID}` }, url);
+  }
+});
+
+test('YouTube: different video IDs never collide', () => {
+  const m = L.createMatcher();
+  assert.notEqual(
+    m.parse(`https://www.youtube.com/watch?v=${ID}`).key,
+    m.parse(`https://www.youtube.com/watch?v=${OTHER}`).key,
+  );
+  assert.notEqual(m.parse(`https://youtu.be/${ID}`).key, m.parse(`https://youtu.be/${OTHER}`).key);
+  // IDs are case-sensitive on YouTube.
+  assert.notEqual(
+    m.parse('https://youtu.be/abcdefghijk').key,
+    m.parse('https://youtu.be/ABCDEFGHIJK').key,
+  );
+});
+
+test('YouTube: non-video URLs are not matchable (so channel links never mark a tile)', () => {
+  const m = L.createMatcher();
+  for (const url of [
+    'https://www.youtube.com/',
+    'https://www.youtube.com/@SomeChannel',
+    'https://www.youtube.com/results?search_query=cats',
+    'https://www.youtube.com/playlist?list=PL123',
+    'https://www.youtube.com/watch?v=short',
+    'https://www.youtube.com/watch',
+    'https://youtu.be/',
+  ]) {
+    assert.equal(m.parse(url), null, url);
+  }
+});
+
+test('generic: protocol, www./m., hash and trailing slash are ignored', () => {
+  const m = L.createMatcher();
+  const want = { site: 'example.com', key: 'example.com/articles/42' };
+  for (const url of [
+    'https://example.com/articles/42',
+    'http://example.com/articles/42',
+    'https://www.example.com/articles/42/',
+    'https://m.example.com/articles/42#top',
+    'https://WWW.Example.COM/articles/42',
+  ]) {
+    assert.deepEqual(m.parse(url), want, url);
+  }
+});
+
+test('generic: tracking params are dropped, meaningful params kept and sorted', () => {
+  const m = L.createMatcher();
+  const key = m.parse('https://shop.example/item?id=7&color=red').key;
+  assert.equal(key, 'shop.example/item?color=red&id=7');
+  for (const url of [
+    'https://shop.example/item?color=red&id=7',
+    'https://shop.example/item?utm_source=x&id=7&utm_campaign=y&color=red',
+    'https://shop.example/item?id=7&fbclid=abc&color=red&ref=home',
+    'https://shop.example/item?si=1&t=30&from=feed&gclid=g&id=7&color=red',
+  ]) {
+    assert.equal(m.parse(url).key, key, url);
+  }
+});
+
+test('generic: different pages and different meaningful params stay distinct', () => {
+  const m = L.createMatcher();
+  const k = (u) => m.parse(u).key;
+  assert.notEqual(k('https://example.com/a'), k('https://example.com/b'));
+  assert.notEqual(k('https://example.com/item?id=1'), k('https://example.com/item?id=2'));
+  assert.notEqual(k('https://example.com/Path'), k('https://example.com/path'), 'path is case-sensitive');
+  assert.notEqual(k('https://example.com/a'), k('https://other.example/a'));
+});
+
+test('generic: root page and ports are handled', () => {
+  const m = L.createMatcher();
+  assert.deepEqual(m.parse('https://example.com/'), { site: 'example.com', key: 'example.com' });
+  assert.deepEqual(m.parse('https://example.com'), { site: 'example.com', key: 'example.com' });
+  assert.deepEqual(m.parse('http://127.0.0.1:8080/x/'), { site: '127.0.0.1:8080', key: '127.0.0.1:8080/x' });
+  assert.notEqual(m.parse('http://127.0.0.1:8080/x').site, m.parse('http://127.0.0.1:9090/x').site);
+});
+
+test('non-web and malformed URLs are ignored', () => {
+  const m = L.createMatcher();
+  for (const url of ['javascript:void(0)', 'mailto:a@b.c', 'chrome://settings', 'about:blank', 'not a url', '', null, undefined]) {
+    assert.equal(m.parse(url), null, String(url));
+  }
+});
+
+test('siteForHost agrees with parse() for page hosts', () => {
+  const m = L.createMatcher();
+  assert.equal(m.siteForHost('www.youtube.com'), 'youtube');
+  assert.equal(m.siteForHost('m.youtube.com'), 'youtube');
+  assert.equal(m.siteForHost('youtu.be'), 'youtube');
+  assert.equal(m.siteForHost('www.example.com'), 'example.com');
+  assert.equal(m.siteForHost('m.example.com'), 'example.com');
+  assert.equal(m.siteForHost('blog.example.com'), 'blog.example.com');
+  assert.equal(m.siteForHost('127.0.0.1:3000'), '127.0.0.1:3000');
+});
+
+test('adapterForHost exposes the YouTube tile selector', () => {
+  const m = L.createMatcher();
+  const yt = m.adapterForHost('www.youtube.com');
+  assert.equal(yt.name, 'youtube');
+  for (const tag of ['ytd-rich-item-renderer', 'ytd-video-renderer', 'ytd-compact-video-renderer', 'yt-lockup-view-model']) {
+    assert.ok(yt.tileSelector.includes(tag), tag);
+  }
+  assert.equal(m.adapterForHost('example.com'), null);
+});
+
+test('custom rules: the first capture group is the content ID', () => {
+  const m = L.createMatcher([
+    { id: 1, domain: 'anistream.example', pattern: '/watch/([a-z0-9-]+)-episode-\\d+' },
+  ]);
+  const a = m.parse('https://anistream.example/watch/night-shift-episode-12');
+  const b = m.parse('https://www.anistream.example/watch/night-shift-episode-13?ref=x');
+  assert.deepEqual(a, { site: 'anistream.example', key: 'id:night-shift' });
+  assert.deepEqual(b, a, 'rule IDs ignore everything outside the capture group');
+  assert.equal(m.siteForHost('www.anistream.example'), 'anistream.example');
+});
+
+test('custom rules: URLs the pattern misses fall back to generic matching', () => {
+  const m = L.createMatcher([{ id: 1, domain: 'tube.example', pattern: '/video/([A-Za-z0-9]+)' }]);
+  assert.deepEqual(m.parse('https://tube.example/about/'), { site: 'tube.example', key: 'tube.example/about' });
+});
+
+test('custom rules: subdomains match, invalid patterns are skipped', () => {
+  const m = L.createMatcher([
+    { id: 1, domain: 'bad.example', pattern: '([unclosed' },
+    { id: 2, domain: 'tube.example', pattern: '/video/([A-Za-z0-9]+)' },
+  ]);
+  assert.deepEqual(m.parse('https://cdn.tube.example/video/Ab12'), { site: 'tube.example', key: 'id:Ab12' });
+  assert.deepEqual(m.parse('https://bad.example/x'), { site: 'bad.example', key: 'bad.example/x' });
+});
+
+test('custom rules take precedence over built-in adapters', () => {
+  const m = L.createMatcher([{ id: 1, domain: 'youtube.com', pattern: '[?&]list=([A-Za-z0-9_-]+)' }]);
+  assert.deepEqual(m.parse('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL42'), { site: 'youtube.com', key: 'id:PL42' });
+});
+
+test('testRule reports what the options page shows', () => {
+  assert.deepEqual(L.testRule('/v/([a-z0-9]+)', 'https://videoshelf.example/v/k3j9x2?t=40'), { ok: true, id: 'k3j9x2' });
+  assert.equal(L.testRule('/v/[a-z0-9]+', 'https://videoshelf.example/v/k3j9x2').error, 'no-group');
+  assert.equal(L.testRule('/v/([a-z0-9]+)', 'https://videoshelf.example/watch').error, 'no-match');
+  assert.equal(L.testRule('([', 'https://x.example').error, 'invalid');
+  assert.equal(L.testRule('', 'https://x.example').error, 'empty');
+});
+
+test('validatePattern gates saving a rule (needs a valid regex with a capture group)', () => {
+  assert.equal(L.validatePattern('/v/([a-z0-9]+)'), null);
+  assert.equal(L.validatePattern('(?:x)?/v/([a-z0-9]+)'), null);
+  assert.equal(L.validatePattern('  '), 'empty');
+  assert.equal(L.validatePattern('(['), 'invalid');
+  assert.equal(L.validatePattern('/v/[a-z]+'), 'no-group');
+  assert.equal(L.validatePattern('/v/(?:[a-z]+)'), 'no-group', 'non-capturing groups do not count');
+});
+
+test('normalizeHost strips one www./m. prefix and lowercases', () => {
+  assert.equal(L.normalizeHost('WWW.Example.com'), 'example.com');
+  assert.equal(L.normalizeHost('m.example.com'), 'example.com');
+  assert.equal(L.normalizeHost('mobile.example.com'), 'mobile.example.com');
+  assert.equal(L.normalizeHost('www.co'), 'www.co', 'never strip down to a bare TLD');
+  assert.equal(L.normalizeHost('https://www.example.com/path'), 'example.com', 'accepts pasted URLs');
+});
+
+test('isSiteDisabled matches the host and its subdomains', () => {
+  const list = ['mail.google.com', 'github.com'];
+  assert.equal(L.isSiteDisabled('mail.google.com', list), true);
+  assert.equal(L.isSiteDisabled('www.github.com', list), true);
+  assert.equal(L.isSiteDisabled('gist.github.com', list), true);
+  assert.equal(L.isSiteDisabled('docs.google.com', list), false);
+  assert.equal(L.isSiteDisabled('notgithub.com', list), false);
+  assert.equal(L.isSiteDisabled('example.com', []), false);
+});
+
+test('formatCount follows the toolbar badge rules', () => {
+  assert.equal(L.formatCount(0), '');
+  assert.equal(L.formatCount(7), '7');
+  assert.equal(L.formatCount(99), '99');
+  assert.equal(L.formatCount(100), '99+');
+});
+
+test('withDefaults fills missing settings without sharing default objects', () => {
+  const s = L.withDefaults({ marker: { text: 'Saved' } });
+  assert.deepEqual(s.marker, { color: '#22c55e', text: 'Saved', outline: true });
+  assert.deepEqual(s.disabledSites, []);
+  assert.deepEqual(s.customRules, []);
+  s.disabledSites.push('x.com');
+  assert.deepEqual(L.withDefaults({}).disabledSites, [], 'defaults are not mutated');
+});
+
+test('cssString escapes badge text for CSS content', () => {
+  assert.equal(L.cssString('★ Saved'), '"★ Saved"');
+  assert.equal(L.cssString('a"b\\c'), '"a\\"b\\\\c"');
+  assert.equal(L.cssString('line\nbreak'), '"line break"');
+});

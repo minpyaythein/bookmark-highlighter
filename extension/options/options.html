@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Bookmark Highlighter · Options</title>
+    <link rel="stylesheet" href="../ui/tokens.css" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <span class="bh-logo lg" aria-hidden="true">★</span>
+      <span class="brand">Bookmark Highlighter</span>
+      <span class="brand muted">Options</span>
+    </header>
+
+    <main class="page">
+      <div class="notice">
+        <span class="dot" aria-hidden="true"></span>
+        <span
+          ><strong>Local only, nothing leaves your device.</strong>
+          <span class="muted"
+            >Bookmarks are read and matched inside your browser. No account, no analytics, no network requests.</span
+          ></span
+        >
+      </div>
+
+      <!-- Marker style -->
+      <section class="block" aria-labelledby="h-marker">
+        <div class="block-head">
+          <h2 id="h-marker">Marker style</h2>
+          <span class="muted">How saved tiles and links look on every site.</span>
+        </div>
+        <div class="marker-grid">
+          <div class="marker-controls">
+            <div class="field">
+              <span class="label" id="l-colour">Colour</span>
+              <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="l-colour"></div>
+            </div>
+            <div class="field">
+              <label class="label" for="badge-text">Badge text</label>
+              <input class="bh-input badge-input" id="badge-text" maxlength="16" autocomplete="off" />
+              <div class="presets" id="presets"></div>
+            </div>
+            <div class="switch-row">
+              <div class="switch-text">
+                <span class="switch-title" id="l-outline">Outline around tiles</span>
+                <span class="muted-sm">Badge only when off</span>
+              </div>
+              <button class="bh-switch" id="outline-toggle" role="switch" aria-checked="true" aria-labelledby="l-outline"></button>
+            </div>
+          </div>
+          <div class="preview" aria-label="Marker preview">
+            <span class="label">Preview</span>
+            <div class="preview-tiles">
+              <div class="pv-tile" style="background: #f3ede2"><span class="pv-badge"></span></div>
+              <div class="pv-tile" style="background: #191b20"><span class="pv-badge"></span></div>
+            </div>
+            <span class="pv-link-row"><span class="pv-link"><span class="pv-star" aria-hidden="true">★</span>Chapter 118 · The Long Road</span></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Disabled sites -->
+      <section class="block" aria-labelledby="h-disabled">
+        <div class="block-head">
+          <h2 id="h-disabled">Disabled sites</h2>
+          <span class="muted">No markers on these sites. You can also switch a site off from the toolbar popup.</span>
+        </div>
+        <div class="table">
+          <div id="disabled-list"></div>
+          <div class="empty" id="disabled-empty" hidden>Markers are on for every site.</div>
+          <form class="add-row" id="add-site-form">
+            <input class="bh-input" id="new-site" placeholder="example.com" autocomplete="off" aria-label="Site to disable" />
+            <button class="btn" type="submit">Add site</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Custom site rules -->
+      <section class="block" aria-labelledby="h-rules">
+        <div class="block-head">
+          <h2 id="h-rules">Custom site rules</h2>
+          <span class="muted"
+            >For sites the extension doesn’t recognise. The pattern reads a content ID from each URL; bookmarks and tiles with the
+            same ID are matched.</span
+          >
+        </div>
+        <div class="table">
+          <div class="rule-grid rule-head">
+            <span>Domain</span><span>Content ID pattern</span><span></span>
+          </div>
+          <div id="rules-list"></div>
+          <div class="empty" id="rules-empty" hidden>No custom rules yet.</div>
+          <form class="rule-form" id="rule-form">
+            <span class="form-title" id="form-title">Add a rule</span>
+            <div class="form-grid">
+              <label class="field">
+                <span class="muted-sm">Domain</span>
+                <input class="bh-input" id="f-domain" placeholder="site.example" autocomplete="off" spellcheck="false" />
+              </label>
+              <label class="field">
+                <span class="muted-sm">Content ID pattern · regex, first group is the ID</span>
+                <input class="bh-input mono" id="f-pattern" placeholder="/watch/([a-z0-9-]+)" autocomplete="off" spellcheck="false" />
+              </label>
+            </div>
+            <label class="field">
+              <span class="muted-sm">Test with a URL</span>
+              <input
+                class="bh-input mono"
+                id="f-sample"
+                placeholder="https://site.example/watch/show-name-episode-3"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </label>
+            <div class="form-foot">
+              <span class="test-line" id="test-line" aria-live="polite"></span>
+              <div class="form-actions">
+                <button class="btn" type="button" id="cancel-edit" hidden>Cancel</button>
+                <button class="btn primary" type="submit" id="save-rule">Add rule</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <script src="../lib.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>
