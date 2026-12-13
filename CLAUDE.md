@@ -81,8 +81,10 @@ Popup/options write storage; content scripts react through `storage.onChanged`
 (`getStatus`) instead. Don't add permissions casually — minimal permissions is a
 requirement.
 
-**Series mode is reserved, not built.** The popup shows it disabled; `matchModes[site]`
-is stored. See ARCHITECTURE.md §8 / the spec for the planned shape.
+**Exact matching is the only behaviour; there is no Series mode.** The popup has no
+match-mode control and settings have no `matchModes` (both removed 2026-12-13, the user's
+call). It shows one line under the count instead. Series-style matching is a custom rule
+whose capture group is the show slug. Don't bring back a disabled "soon" control.
 
 ## Layout
 

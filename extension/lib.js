@@ -35,7 +35,6 @@
     return {
       marker: { color: '#22c55e', text: '★', outline: true },
       disabledSites: [], // hostnames (no port); a hostname also covers its subdomains
-      matchModes: {}, // site -> 'exact' | 'series' (series is reserved, see ARCHITECTURE.md)
       customRules: [], // [{ id, domain, pattern }]
     };
   }
@@ -46,7 +45,6 @@
     return {
       marker: Object.assign(d.marker, r.marker || {}),
       disabledSites: Array.isArray(r.disabledSites) ? r.disabledSites.slice() : d.disabledSites,
-      matchModes: Object.assign(d.matchModes, r.matchModes || {}),
       customRules: Array.isArray(r.customRules) ? r.customRules.slice() : d.customRules,
     };
   }

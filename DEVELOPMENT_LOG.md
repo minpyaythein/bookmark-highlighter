@@ -117,6 +117,25 @@ A specific, dated record of what was built and decided. Read this when picking u
   Checked the rendered pill on the fixture pages: a compact green circle with the dark star.
 - State: 21/21 unit, 12/12 e2e passing.
 
+### 2.3 Series removed from the popup; exact is the only behaviour (2026-12-13)
+- **Decision** (the user's pick): hide Series completely. A disabled "Series · soon" segment
+  was a control that did nothing, so the whole "Match mode" section is gone. The popup
+  now shows one line under the count: *"Marks a tile only when that exact episode or
+  chapter is bookmarked."* It's inside `#state-on`, so it only shows with the stats, not
+  on the paused or "Not available here" messages.
+- Removed the dead state with it: `matchModes` left `defaultSettings()`/`withDefaults()`,
+  and `setMode`/`setExact` left `popup.js`. An old `matchModes` key in an existing
+  install's storage is ignored.
+- Series-style matching is still possible per site with a custom rule that captures the
+  show slug (README "How matching works").
+- Tests first: a new e2e test opens the popup against a live page by overriding the
+  popup's `chrome.tabs.query({active})` to return the listing tab. It checks the count
+  (3), the note's exact text, and that no radiogroup, "Match mode" or "Series" is left.
+  It failed on the missing note before the change. A unit assertion pins the settings
+  keys to `customRules`, `disabledSites` and `marker`. Checked screenshots of the popup in
+  dark and light.
+- State: 21/21 unit, 13/13 e2e passing.
+
 ---
 
 ## Frozen facts (keep consistent everywhere)
@@ -124,4 +143,5 @@ A specific, dated record of what was built and decided. Read this when picking u
 - Permissions are exactly `bookmarks` + `storage`; settings are `chrome.storage.local`, never sync.
 - YouTube keys are `youtube:<11-char id>`; custom-rule keys are `id:<capture group 1>`.
 - Precedence: custom rule > adapter > generic.
-- Series mode is **not built** in v0.1 (UI shows it disabled).
+- Exact matching is the only behaviour: no Series mode, no match-mode control, no
+  `matchModes` setting (since 2026-12-13).

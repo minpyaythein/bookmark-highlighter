@@ -7,11 +7,6 @@
   const L = globalThis.BHLib;
   const $ = (id) => document.getElementById(id);
 
-  const MODE_DESC = {
-    exact: 'Marks a tile only when that exact episode or chapter is bookmarked.',
-    series: 'Marks every episode or chapter of a show or manga you have bookmarked.',
-  };
-
   let settings = L.defaultSettings();
   let tab = null;
   let status = null; // from content script, or null when unreachable
@@ -45,7 +40,6 @@
       toggle.disabled = true;
       toggle.setAttribute('aria-checked', 'false');
       showMessage('Not available here', 'Markers only appear on web pages. If this is one, reload the tab.');
-      setMode('exact', true);
       return;
     }
 
@@ -61,16 +55,6 @@
       $('count-label').textContent =
         status.count === 1 ? 'saved item on this page' : 'saved items on this page';
     }
-    setMode(settings.matchModes[status.site] || 'exact', false);
-  }
-
-  function setMode(mode, disabled) {
-    // Series is reserved for a later phase (see ARCHITECTURE.md); exact is the only live mode.
-    const live = mode === 'series' ? 'exact' : mode;
-    $('mode-exact').setAttribute('aria-checked', String(live === 'exact'));
-    $('mode-series').setAttribute('aria-checked', String(live === 'series'));
-    $('mode-exact').disabled = disabled;
-    $('mode-desc').textContent = MODE_DESC[live];
   }
 
   async function toggleSite() {
@@ -98,13 +82,6 @@
     }
   }
 
-  async function setExact() {
-    if (!status) return;
-    settings.matchModes = Object.assign({}, settings.matchModes, { [status.site]: 'exact' });
-    await chrome.storage.local.set({ matchModes: settings.matchModes });
-    render();
-  }
-
   async function main() {
     settings = L.withDefaults(await chrome.storage.local.get(null));
     [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -113,7 +90,6 @@
   }
 
   $('site-toggle').addEventListener('click', toggleSite);
-  $('mode-exact').addEventListener('click', setExact);
   $('open-options').addEventListener('click', (e) => {
     e.preventDefault();
     chrome.runtime.openOptionsPage();

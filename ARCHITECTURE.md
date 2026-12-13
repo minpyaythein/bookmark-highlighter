@@ -56,8 +56,8 @@ Every URL — a bookmark, a link on the page — goes through **one pure functio
 ```
 
 The `site` is the routing key (a page only downloads its own site's keys). The `key`
-is the identity check. Series mode, which is planned, is just another way to make keys
-(§8).
+is the identity check. "Every episode of a show" is just a coarser key: a custom rule
+whose capture group is the show slug (§8).
 
 ---
 
@@ -185,7 +185,7 @@ tabs' `getKeys` calls all hit a warm index.
 
 | Where | What |
 |---|---|
-| `lib.js` `defaultSettings()` | Storage shape: `marker {color,text,outline}`, `disabledSites[]`, `matchModes{site→mode}`, `customRules[{id,domain,pattern}]`. |
+| `lib.js` `defaultSettings()` | Storage shape: `marker {color,text,outline}`, `disabledSites[]`, `customRules[{id,domain,pattern}]`. |
 | `lib.js` `TRACKING_PARAMS` + `utm_*` | Query params ignored by generic matching. |
 | `lib.js` `ADAPTERS` | Site adapters (`youtube` today): hosts, ID extractor, tile selector. |
 | `lib.js` `SWATCHES`, `BADGE_PRESETS` | Marker colours (+ badge ink per colour) and badge-text presets from the design. |
@@ -215,11 +215,14 @@ tabs' `getKeys` calls all hit a warm index.
    example.com isn't marked, because pages only fetch their own site's keys. That keeps
    messages small and observers off most sites. The upgrade is a second, opt-in
    "all sites" mode that ships a compact hash set of all keys.
-2. **Series mode isn't built yet.** The plan: adapters gain `series(url) → slug`; the
-   index also stores `series:<adapter>:<slug>` with `site = adapter name` (domain-free,
-   so it survives mirror domains); the content script picks exact or series per
-   `matchModes[site]`. The popup switch and the stored setting already exist. Custom
-   rules with a slug capture group cover many series sites today.
+2. **Exact matching only; no Series mode.** The popup used to show an Exact/Series
+   segment with Series disabled ("soon"). It was removed on 2026-12-13 because a control
+   that does nothing is noise. Exact is the only behaviour, and the popup states it in one
+   line under the count. Series-style matching (bookmark ep 12 → ep 13 is marked too)
+   works per site today through a custom rule that captures the show slug. If it ever
+   becomes built-in, the shape would be: adapters gain `series(url) → slug`, and the
+   index stores `series:<adapter>:<slug>` with `site = adapter name`, which is
+   domain-free, so it survives mirror domains. Nothing in the code reserves it now.
 3. **Host CSS can still win occasionally.** Badges are `::after` with `!important`, but a
    host `!important` rule or `overflow: hidden` on an ancestor can clip the outline. An
    overlay element would be more robust, but it would mean inserting nodes into the host

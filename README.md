@@ -106,10 +106,10 @@ The extension reads your bookmark tree once, keeps a per-site index in memory, a
 page asks only for its own site's keys. Bookmark changes rebuild the index and refresh
 open tabs. Links are matched against bookmarks **on the same site** as the page.
 
-**Coming later — Series mode:** match by show/manga slug so a bookmark of episode 12 also
-marks episode 13, even after the site moves to a mirror domain. The popup already shows
-the switch (disabled for now). Until then, a custom rule like the one above gets you
-most of the way.
+**Exact matches only.** A tile is marked only when that exact episode or chapter is
+bookmarked; the popup says so under the count. If you want every episode of a show you
+bookmarked to be marked on a series site, add a custom rule whose capture group is the
+show's slug, like the `night-shift` rule above.
 
 ---
 

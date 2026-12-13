@@ -213,6 +213,41 @@ test.describe('extension pages', () => {
     expect(errors).toEqual([]);
   });
 
+  test('popup on a web page: count plus the exact-match note, no match-mode control', async ({ page, context, sw, server, extensionId }) => {
+    await addBookmarks(sw, [`${server}/item/1`, `${server}/item/4`]);
+    await page.goto(`${server}/listing.html`);
+    await expect(saved(page, '#card-1')).toHaveAttribute('data-bh-saved', 'tile');
+
+    // A real popup asks for its window's active tab; opened as a page it would get
+    // itself. Find the listing tab (the one whose content script answers) and hand
+    // it to the popup's chrome.tabs.query.
+    const listingTab = await sw.evaluate(async () => {
+      for (const t of await chrome.tabs.query({})) {
+        try {
+          if (await chrome.tabs.sendMessage(t.id, { type: 'getStatus' })) return t;
+        } catch (_) {}
+      }
+      return null;
+    });
+    expect(listingTab).not.toBeNull();
+    const popup = await context.newPage();
+    await popup.addInitScript((tab) => {
+      const query = chrome.tabs.query.bind(chrome.tabs);
+      chrome.tabs.query = async (o) => (o && o.active ? [tab] : query(o));
+    }, listingTab);
+    await popup.goto(`chrome-extension://${extensionId}/popup/popup.html`);
+
+    // card-1, text-4, text-4-again
+    await expect(popup.locator('#count')).toHaveText('3');
+    await expect(popup.locator('#match-note')).toHaveText(
+      'Marks a tile only when that exact episode or chapter is bookmarked.',
+    );
+    // Exact is the only behaviour: no Match mode section, no Series option.
+    await expect(popup.getByRole('radiogroup')).toHaveCount(0);
+    await expect(popup.getByText('Match mode')).toHaveCount(0);
+    await expect(popup.getByText('Series')).toHaveCount(0);
+  });
+
   test('options page: disabled sites list and marker swatches', async ({ context, sw, extensionId }) => {
     const options = await context.newPage();
     await options.goto(`chrome-extension://${extensionId}/options/options.html`);

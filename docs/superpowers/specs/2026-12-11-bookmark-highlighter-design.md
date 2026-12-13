@@ -59,6 +59,8 @@ for every site, built so more sites are small adapters.
    mutate continuously (YouTube); the max wait guarantees a scan at least once a second.
 2. **Series mode** is visible in the popup but disabled ("soon"). `matchModes[site]` is
    already stored (`'exact'` only), so the later phase plugs in without a migration.
+   *Superseded 2026-12-13: the Series control and `matchModes` were removed, and exact is
+   the only behaviour (DEVELOPMENT_LOG 2.3).*
 3. **Theme** follows `prefers-color-scheme` (the design's Dark/Light switch on the
    options canvas was a mock-up control, not a feature).
 4. **Popup can't see the tab URL** without the `tabs` permission (content-script matches
@@ -67,6 +69,8 @@ for every site, built so more sites are small adapters.
 5. Marker badge ink colour is a deep shade of each swatch's hue (`lib.SWATCHES`).
 
 ## Later phase — Series mode (not built)
+
+*Shelved 2026-12-13 (DEVELOPMENT_LOG 2.3). Kept here as the design notes if it ever returns.*
 
 Adapters gain an optional `series(url) -> slug|null` (e.g. `/anime/<slug>/…`). In series
 mode the index stores `series:<adapter>:<slug>` with `site = adapter name`, ignoring the

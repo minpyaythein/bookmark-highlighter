@@ -209,6 +209,8 @@ test('withDefaults fills missing settings without sharing default objects', () =
   assert.deepEqual(s.marker, { color: '#22c55e', text: 'Saved', outline: true });
   assert.equal(L.withDefaults({}).marker.text, '★', 'default badge is just the star');
   assert.equal(L.BADGE_PRESETS[0], '★', 'the default is the first preset');
+  // Exact matching is the only behaviour, so there is no per-site match mode to store.
+  assert.deepEqual(Object.keys(L.withDefaults({ matchModes: { x: 'series' } })).sort(), ['customRules', 'disabledSites', 'marker']);
   assert.deepEqual(s.disabledSites, []);
   assert.deepEqual(s.customRules, []);
   s.disabledSites.push('x.com');

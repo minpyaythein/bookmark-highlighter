@@ -53,10 +53,20 @@ body {
   padding: 20px 16px 18px;
   min-height: 78px;
 }
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 .count-line {
   display: flex;
   align-items: baseline;
   gap: 10px;
+}
+.note {
+  margin: 0;
+  line-height: 1.45;
+  text-wrap: pretty;
 }
 .count {
   font-size: var(--bh-text-count);
@@ -76,57 +86,6 @@ body {
 .message-title {
   font-size: 15px;
   font-weight: 600;
-}
-
-.mode {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 0 16px 16px;
-}
-.section-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--bh-text-muted);
-}
-.segmented {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--bh-surface-2);
-}
-.segmented button {
-  height: 28px;
-  border: 0;
-  border-radius: 6px;
-  cursor: pointer;
-  font: 500 13px var(--bh-font);
-  background: transparent;
-  color: var(--bh-text-muted);
-}
-.segmented button[aria-checked="true"] {
-  background: var(--bh-bg);
-  color: var(--bh-text);
-  box-shadow: 0 0 0 1px var(--bh-border), 0 1px 2px rgb(0 0 0 / 0.2);
-}
-.segmented button:disabled {
-  cursor: default;
-}
-.soon {
-  margin-left: 4px;
-  padding: 1px 5px;
-  border-radius: 999px;
-  background: var(--bh-accent-soft);
-  color: var(--bh-accent-text);
-  font-size: 10px;
-  font-weight: 600;
-  vertical-align: 1px;
-}
-.desc {
-  line-height: 1.45;
-  text-wrap: pretty;
 }
 
 .foot {
