@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Absolutely positioned thumbnails fixture</title>
+    <style>
+      body { font: 14px system-ui, sans-serif; padding: 24px; }
+      .grid { display: grid; grid-template-columns: repeat(3, 264px); gap: 16px; }
+      /* Real-world pattern (seen on a video site): the positioned box is OUTSIDE
+         the link, the <a> is inline with no in-flow content (0x0), and the image
+         is absolutely positioned against the figure. */
+      figure.video-preview { position: relative; margin: 0; width: 264px; height: 184px; border-radius: 8px; overflow: hidden; background: #ddd; }
+      figure.video-preview img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    </style>
+  </head>
+  <body>
+    <div class="grid">
+      <div class="item">
+        <figure class="video-preview" id="fig-1">
+          <a id="link-1" href="/video/1"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" /></a>
+        </figure>
+        <a class="title" href="/video/1">Video one</a>
+      </div>
+      <div class="item">
+        <figure class="video-preview" id="fig-2">
+          <a id="link-2" href="/video/2"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" /></a>
+        </figure>
+        <a class="title" href="/video/2">Video two</a>
+      </div>
+    </div>
+  </body>
+</html>

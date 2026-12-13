@@ -60,6 +60,13 @@ Never insert nodes into host pages, and never write to the DOM in a scan unless
 something changed — our own childList mutation would retrigger the observer
 (this bug happened once; the "goes quiet" e2e test guards it).
 
+**Never change the containing block of host content.** `position: relative` on a link
+whose image is `position: absolute` against an ancestor outside the link collapses the
+thumbnail to the link's (often 0×0) box. `targetFor` → `outsidePositionedBox` marks that
+positioned ancestor instead (guarded by the "absolutely positioned thumbnails" e2e test,
+fixture `tests/e2e/pages/abs-thumbs.html`). When marking logic changes, verify on real
+pages by measuring element rects before/after, not just by checking attributes.
+
 **The index is in memory and disposable.** The MV3 worker dies when idle; `getIndex()`
 rebuilds lazily. Bookmark events set `indexPromise = null` immediately (no stale reads)
 and debounce only the tab notification (`indexChanged`). Imports are coalesced via

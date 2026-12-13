@@ -93,6 +93,26 @@ test.describe('generic sites', () => {
     expect(writes).toBe(0);
   });
 
+  test('absolutely positioned thumbnails keep their size (marker goes on the positioned box)', async ({ page, sw, server }) => {
+    await addBookmarks(sw, [`${server}/video/1`]);
+    await page.goto(`${server}/abs-thumbs.html`);
+
+    // The figure is the real thumbnail box: it gets the tile marker, the link is left alone.
+    await expect(saved(page, '#fig-1')).toHaveAttribute('data-bh-saved', 'tile');
+    await expect(saved(page, '#link-1')).not.toHaveAttribute('data-bh-saved');
+    await expect(saved(page, '#link-1')).not.toHaveAttribute('style');
+    await expect(saved(page, '#fig-2')).not.toHaveAttribute('data-bh-saved');
+
+    // The image must render exactly as without the extension.
+    const size = (sel) =>
+      page.locator(sel).evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return [Math.round(r.width), Math.round(r.height)];
+      });
+    expect(await size('#fig-1 img')).toEqual([264, 184]);
+    expect(await size('#fig-2 img')).toEqual([264, 184]);
+  });
+
   test('marker settings apply to open pages', async ({ page, sw, server }) => {
     await addBookmarks(sw, [`${server}/item/1`]);
     await page.goto(`${server}/listing.html`);

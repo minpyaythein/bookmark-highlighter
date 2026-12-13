@@ -165,7 +165,28 @@
       const tile = link.closest(tileSelector);
       if (tile) return [tile, 'tile'];
     }
-    return [link, link.querySelector(MEDIA) ? 'tile' : 'link'];
+    const media = link.querySelector(MEDIA);
+    if (!media) return [link, 'link'];
+    return [outsidePositionedBox(link, media) || link, 'tile'];
+  }
+
+  // Common thumbnail markup: <figure style="position:relative"><a><img
+  // style="position:absolute"></a></figure>. The image is laid out against the
+  // figure, and the <a> has no box of its own (0x0). Marking the link would make
+  // it position:relative, steal the image's containing block and collapse the
+  // thumbnail to 0x0. So when the media (or a wrapper between it and the link)
+  // is absolutely positioned against an ancestor OUTSIDE the link, that ancestor
+  // is the real thumbnail box — mark it instead. It is already positioned, so
+  // mark() changes nothing about its layout.
+  function outsidePositionedBox(link, media) {
+    for (let n = media; n && n !== link; n = n.parentElement) {
+      const pos = getComputedStyle(n).position;
+      if (pos !== 'absolute' && pos !== 'fixed') continue;
+      const box = n.offsetParent;
+      const outside = box && box !== link && box.contains(link);
+      return outside && box !== document.body && box !== document.documentElement ? box : null;
+    }
+    return null;
   }
 
   function mark(el, kind) {

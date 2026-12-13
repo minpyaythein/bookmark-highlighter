@@ -83,7 +83,29 @@ A specific, dated record of what was built and decided. Read this when picking u
   changes. Now 0 writes.
 - Badge colours are now set at every worker start instead of only on
   `onInstalled`/`onStartup`.
-- Final state: 21/21 unit, 11/11 e2e passing.
+- State at end of Phase 1: 21/21 unit, 11/11 e2e passing.
+
+---
+
+## Phase 2: Real-site fixes (2026-12-13 → )
+
+### 2.1 Absolutely positioned thumbnails collapsed to 0×0 (2026-12-13)
+- **Report**: on a video site, bookmarked videos' thumbnails stopped showing once marked.
+- **Root cause** (reproduced headless on the real page, measuring rects before/after):
+  the markup is `<figure style="position:relative"><a><img style="position:absolute"></a></figure>`.
+  The `<a>` is inline with no in-flow content (0×0), and the image is laid out against the
+  figure. `mark()` added `position: relative; display: inline-block` to the link, which
+  made the 0×0 link the image's containing block, so the image went from 264×184 to 0×0.
+  The "only touch position when static" rule assumed the link's descendants were laid out
+  in flow.
+- **Fix** (`content.js` `outsidePositionedBox`): walk from the media element up to the
+  link. If something on that path is absolutely positioned against an ancestor **outside**
+  the link, mark that ancestor (the real thumbnail box, already positioned) instead of the
+  link. The host's layout is untouched.
+- Regression test first: `tests/e2e/pages/abs-thumbs.html` copies the pattern. The new
+  e2e test failed (figure unmarked) before the fix and passes after. Re-ran the probe on
+  the real site: the image stays 264×184 and the figure carries the outline and badge.
+- State: 21/21 unit, 12/12 e2e passing.
 
 ---
 

@@ -140,6 +140,14 @@ inside the tile, so it can't float above YouTube's sticky header. Inline `positi
 touched only when the element was `static`, and that's recorded in `data-bh-pos` so
 `unmark` can restore it exactly.
 
+One real-world gotcha shaped `targetFor`. Many sites build thumbnails as
+`<figure style="position:relative"><a><img style="position:absolute"></a></figure>`.
+There the `<a>` is a 0×0 inline box and the image is sized by the figure. Making that
+link `position: relative` would hijack the image's containing block and collapse the
+thumbnail to 0×0. So when the media is absolutely positioned against an ancestor
+*outside* the link, that ancestor is marked instead (`outsidePositionedBox`). It's
+already positioned, so the host layout doesn't change at all.
+
 ### Debounce with a max wait (`extension/content.js`)
 ```js
   // Debounced (250 ms) with a max wait, so a page that never stops mutating
@@ -216,9 +224,11 @@ tabs' `getKeys` calls all hit a warm index.
    host `!important` rule or `overflow: hidden` on an ancestor can clip the outline. An
    overlay element would be more robust, but it would mean inserting nodes into the host
    DOM, which this design deliberately avoids.
-4. **One small layout exception.** An inline `<a>` wrapping an image is switched to
-   `inline-block` while marked, so it has a box for the outline and badge. That can shift
-   a pixel or two on odd layouts. Everything else is layout-neutral.
+4. **One small layout exception.** An inline `<a>` wrapping an in-flow image is switched
+   to `inline-block` while marked, so it has a box for the outline and badge. That can
+   shift a pixel or two on odd layouts. Absolutely positioned thumbnails are handled by
+   marking their positioned box instead (§5). That case once collapsed images to 0×0 on
+   a real site; it now has an e2e test.
 5. **Pages open before install show "Not available here".** The extension doesn't
    re-inject into existing tabs (that would need the `scripting` permission). Reloading
    the tab fixes it.
