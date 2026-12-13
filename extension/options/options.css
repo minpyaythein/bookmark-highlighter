@@ -2,6 +2,12 @@
   display: none !important;
 }
 
+/* One centred column; the top bar's contents line up with it. */
+:root {
+  --bh-col: 760px;
+  --bh-col-pad: 32px;
+}
+
 .muted {
   color: var(--bh-text-muted);
 }
@@ -14,7 +20,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 32px;
+  /* Full-width bar (the border spans the window), contents aligned with .page */
+  padding: 16px max(var(--bh-col-pad), calc((100% - var(--bh-col)) / 2 + var(--bh-col-pad)));
   border-bottom: 1px solid var(--bh-border);
 }
 .bh-logo.lg {
@@ -35,8 +42,9 @@
   display: flex;
   flex-direction: column;
   gap: 44px;
-  max-width: 760px;
-  padding: 32px 32px 48px;
+  max-width: var(--bh-col);
+  margin: 0 auto;
+  padding: 32px var(--bh-col-pad) 48px;
 }
 
 .notice {

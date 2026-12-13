@@ -248,6 +248,35 @@ test.describe('extension pages', () => {
     await expect(popup.getByText('Series')).toHaveCount(0);
   });
 
+  test('options page: content column is centred and the header lines up with it', async ({ context, extensionId }) => {
+    const options = await context.newPage();
+    const layout = () =>
+      options.evaluate(() => {
+        const page = document.querySelector('main.page').getBoundingClientRect();
+        const logo = document.querySelector('.topbar .bh-logo').getBoundingClientRect();
+        const content = document.querySelector('.notice').getBoundingClientRect();
+        return {
+          leftGap: Math.round(page.left),
+          rightGap: Math.round(document.documentElement.clientWidth - page.right),
+          logoLeft: Math.round(logo.left),
+          contentLeft: Math.round(content.left),
+        };
+      });
+
+    await options.setViewportSize({ width: 1440, height: 900 });
+    await options.goto(`chrome-extension://${extensionId}/options/options.html`);
+    const wide = await layout();
+    expect(wide.leftGap).toBeGreaterThan(200);
+    expect(Math.abs(wide.leftGap - wide.rightGap)).toBeLessThanOrEqual(1);
+    expect(wide.logoLeft).toBe(wide.contentLeft);
+
+    // Narrow window: the column fills the width, header still aligned.
+    await options.setViewportSize({ width: 600, height: 900 });
+    const narrow = await layout();
+    expect(narrow.leftGap).toBe(0);
+    expect(narrow.logoLeft).toBe(narrow.contentLeft);
+  });
+
   test('options page: disabled sites list and marker swatches', async ({ context, sw, extensionId }) => {
     const options = await context.newPage();
     await options.goto(`chrome-extension://${extensionId}/options/options.html`);

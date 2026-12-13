@@ -136,6 +136,19 @@ A specific, dated record of what was built and decided. Read this when picking u
   dark and light.
 - State: 21/21 unit, 13/13 e2e passing.
 
+### 2.4 Options page centred (2026-12-13)
+- **Report**: the options page sat against the left edge of a wide window.
+- **Cause**: `.page` had `max-width: 760px` but no auto margins. The design's 1h canvas
+  frame was about that wide, so it never showed there.
+- **Fix** (`options.css`): `--bh-col` / `--bh-col-pad` custom properties; `.page` gets
+  `margin: 0 auto`. The top bar stays full width so its border spans the window, and its
+  padding is `max(pad, (100% - col) / 2 + pad)` so the logo lines up with the column's
+  content edge at every width.
+- Test first: a new e2e test checks the column is centred at 1440 px (left gap equals right
+  gap) and that the logo's left edge equals the content's at 1440 px and 600 px. It failed
+  with a left gap of 0 before the fix. Checked screenshots at 1440 px in dark and light.
+- State: 21/21 unit, 14/14 e2e passing.
+
 ---
 
 ## Frozen facts (keep consistent everywhere)
