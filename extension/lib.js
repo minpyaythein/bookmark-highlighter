@@ -28,12 +28,12 @@
     { hex: '#a78bfa', name: 'Violet', ink: '#2e1065' },
   ];
 
-  const BADGE_PRESETS = ['★ Saved', '★', 'Saved', '★ Bookmarked'];
+  const BADGE_PRESETS = ['★', '★ Saved', 'Saved', '★ Bookmarked'];
   const BADGE_TEXT_MAX = 16;
 
   function defaultSettings() {
     return {
-      marker: { color: '#22c55e', text: '★ Saved', outline: true },
+      marker: { color: '#22c55e', text: '★', outline: true },
       disabledSites: [], // hostnames (no port); a hostname also covers its subdomains
       matchModes: {}, // site -> 'exact' | 'series' (series is reserved, see ARCHITECTURE.md)
       customRules: [], // [{ id, domain, pattern }]

@@ -207,6 +207,8 @@ test('formatCount follows the toolbar badge rules', () => {
 test('withDefaults fills missing settings without sharing default objects', () => {
   const s = L.withDefaults({ marker: { text: 'Saved' } });
   assert.deepEqual(s.marker, { color: '#22c55e', text: 'Saved', outline: true });
+  assert.equal(L.withDefaults({}).marker.text, '★', 'default badge is just the star');
+  assert.equal(L.BADGE_PRESETS[0], '★', 'the default is the first preset');
   assert.deepEqual(s.disabledSites, []);
   assert.deepEqual(s.customRules, []);
   s.disabledSites.push('x.com');

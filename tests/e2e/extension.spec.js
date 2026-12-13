@@ -31,7 +31,7 @@ test.describe('generic sites', () => {
       outline: getComputedStyle(el).outlineColor,
       badge: getComputedStyle(el, '::after').content,
     }));
-    expect(look).toEqual({ outline: 'rgb(34, 197, 94)', badge: '"★ Saved"' });
+    expect(look).toEqual({ outline: 'rgb(34, 197, 94)', badge: '"★"' });
 
     // Toolbar badge: card-1, card-2, text-4, text-4-again, lazy-6.
     await expect.poll(() => badgeTexts(sw)).toContain('5');
@@ -223,7 +223,7 @@ test.describe('extension pages', () => {
     await expect(options.locator('#disabled-list .row')).toHaveText(['example.comRemove']);
 
     await options.click('.swatch[title="Pink"]');
-    await expect.poll(async () => (await getStorage(sw)).marker).toEqual({ color: '#f472b6', text: '★ Saved', outline: true });
+    await expect.poll(async () => (await getStorage(sw)).marker).toEqual({ color: '#f472b6', text: '★', outline: true });
     expect((await getStorage(sw)).disabledSites).toEqual(['example.com']);
   });
 });

@@ -32,8 +32,9 @@ page itself to tell me. It was also my first Chrome MV3 extension.
 
 ## Features
 
-- **Saved tiles stand out** — a coloured ring and a "★ Saved" badge on video/product
-  tiles; a tint and a hanging ★ on plain text links. Nothing on the page moves.
+- **Saved tiles stand out** — a coloured ring and a ★ badge on video/product tiles
+  (badge text is editable in Options); a tint and a hanging ★ on plain text links.
+  Nothing on the page moves.
 - **Uses the bookmarks you already have** — no import, no account, no separate list.
 - **YouTube-aware** — every URL form of a video (`watch?v=`, `youtu.be`, Shorts, Live,
   embeds) counts as the same video; channel bookmarks never mark video tiles.

@@ -107,6 +107,16 @@ A specific, dated record of what was built and decided. Read this when picking u
   the real site: the image stays 264×184 and the figure carries the outline and badge.
 - State: 21/21 unit, 12/12 e2e passing.
 
+### 2.2 Default badge is just "★" (2026-12-13)
+- User preference: the tile badge reads `★` instead of `★ Saved`. `defaultSettings().marker.text`
+  is now `'★'`, and `★` moved to the front of `BADGE_PRESETS` so the default is the first
+  preset in Options. The other presets (`★ Saved`, `Saved`, `★ Bookmarked`) stay.
+- Only affects installs with no saved `marker` setting. Any Options change writes the whole
+  `marker` object to storage, so an existing `★ Saved` stays until it's changed in Options.
+- Tests updated first (unit: default + first preset; e2e: badge content and stored marker).
+  Checked the rendered pill on the fixture pages: a compact green circle with the dark star.
+- State: 21/21 unit, 12/12 e2e passing.
+
 ---
 
 ## Frozen facts (keep consistent everywhere)
