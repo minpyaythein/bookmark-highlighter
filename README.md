@@ -70,6 +70,8 @@ page itself to tell me. It was also my first Chrome MV3 extension.
 
 Install the extension:
 
+0. Get the code: `git clone https://github.com/minpyaythein/bookmark-highlighter.git`
+   (or **Code → Download ZIP** on GitHub and unzip it).
 1. Open `chrome://extensions` and switch on **Developer mode**.
 2. Click **Load unpacked** and choose the **`extension/`** folder (not the repo root).
 3. Pin the ★ icon, open a page that links to things you've bookmarked (e.g. youtube.com).

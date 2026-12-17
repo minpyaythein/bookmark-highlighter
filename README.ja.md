@@ -69,6 +69,8 @@ Chrome の MV3 拡張機能を作るのもこれが初めてでした。
 
 拡張機能のインストール:
 
+0. コードを取得: `git clone https://github.com/minpyaythein/bookmark-highlighter.git`
+   （または GitHub の **Code → Download ZIP** でダウンロードして解凍）。
 1. `chrome://extensions` を開き、**デベロッパー モード**をオンにする。
 2. **パッケージ化されていない拡張機能を読み込む**をクリックし、**`extension/`** フォルダを選ぶ（リポジトリのルートではない）。
 3. ★ アイコンをピン留めし、ブックマーク済みのものへのリンクがあるページ（例: youtube.com）を開く。

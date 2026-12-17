@@ -6,11 +6,10 @@ A specific, dated record of what was built and decided. Read this when picking u
 
 ## Project at a glance
 
-- **Workspace**: `/Users/minpyaythein/Desktop/Study/Claude-Environment/bookmark-highlighter`
 - **What it is**: Chrome MV3 extension that marks tiles/links already in your existing bookmarks
 - **Stack**: plain JS (no framework, no build step), Chrome 111+; tests: `node:test` (Node 22+) + `@playwright/test` 1.65
 - **Hosting**: local only (load unpacked from `extension/`); `npm run zip` for a Web Store package
-- **Repo**: https://github.com/minpyaythein/bookmark-highlighter (private)
+- **Repo**: https://github.com/minpyaythein/bookmark-highlighter (public since 2026-12-18)
 - **Permissions**: `bookmarks`, `storage` only; `"incognito": "spanning"`
 
 ---
@@ -148,6 +147,16 @@ A specific, dated record of what was built and decided. Read this when picking u
   gap) and that the logo's left edge equals the content's at 1440 px and 600 px. It failed
   with a left gap of 0 before the fix. Checked screenshots at 1440 px in dark and light.
 - State: 21/21 unit, 14/14 e2e passing.
+
+### 2.5 Repo made public (2026-12-18)
+- Audited the **whole history**, not just HEAD, since going public exposes every commit.
+  Commits use the GitHub no-reply address. There are no tokens, keys or private keys,
+  and no personal names or emails. The compressed design export was decoded and checked
+  as well.
+- Removed the absolute local "Workspace" path from this log's header; it was meaningless
+  on any other machine. README "Getting started" gained a step for getting the code.
+- **No license on purpose**: the code stays all rights reserved. GitHub's terms still let
+  people view and fork it on GitHub. A license can be added later if reuse is wanted.
 
 ---
 
