@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Jump bar fixture</title>
+    <style>
+      body { font: 14px system-ui, sans-serif; margin: 0; padding: 24px 40px; }
+      .thumb { display: block; width: 240px; }
+      .thumb img { display: block; width: 240px; height: 135px; background: #ccc; }
+      .gap { height: 1400px; }
+      .off { display: none; }
+    </style>
+  </head>
+  <body>
+    <input id="field" aria-label="Some field" />
+
+    <!-- One item, marked twice in a row: one stop -->
+    <div class="card">
+      <a id="title-1" href="/item/1">Item one</a>
+      <a class="thumb" id="thumb-1" href="/item/1?utm_source=x"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" /></a>
+    </div>
+
+    <!-- A tab the site shows later by changing a class -->
+    <div class="off" id="tab"><a id="hidden-2" href="/item/2">Item two</a></div>
+
+    <div class="gap"></div>
+    <p><a id="item-3" href="/item/3">Item three</a></p>
+    <div class="gap"></div>
+    <p><a id="item-1-again" href="/item/1#again">Item one, further down</a></p>
+    <div class="gap"></div>
+    <div id="lazy"></div>
+  </body>
+</html>

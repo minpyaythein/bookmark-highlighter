@@ -82,14 +82,28 @@
     }
   }
 
+  // One setting for every site, so it works whatever tab is open.
+  function renderJumpBar() {
+    $('jump-toggle').disabled = false; // only now are the saved settings loaded
+    $('jump-toggle').setAttribute('aria-checked', String(settings.jumpBar.enabled));
+  }
+
+  function toggleJumpBar() {
+    settings.jumpBar = Object.assign({}, settings.jumpBar, { enabled: !settings.jumpBar.enabled });
+    renderJumpBar();
+    chrome.storage.local.set({ jumpBar: settings.jumpBar });
+  }
+
   async function main() {
     settings = L.withDefaults(await chrome.storage.local.get(null));
+    renderJumpBar();
     [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     status = await getStatus();
     render();
   }
 
   $('site-toggle').addEventListener('click', toggleSite);
+  $('jump-toggle').addEventListener('click', toggleJumpBar);
   $('open-options').addEventListener('click', (e) => {
     e.preventDefault();
     chrome.runtime.openOptionsPage();

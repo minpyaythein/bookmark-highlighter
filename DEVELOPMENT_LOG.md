@@ -185,6 +185,44 @@ A specific, dated record of what was built and decided. Read this when picking u
   thickness buttons and the picker flow (e2e). Checked screenshots in dark and light.
 - State: 24/24 unit, 16/16 e2e passing.
 
+### 2.7 Jump bar: Next / Previous through the saved items (2026-12-19)
+- **Request**: step through the highlighted items forward and backward, like the browser's
+  search. Spec: `docs/superpowers/specs/2026-12-19-jump-bar-design.md`.
+- **What it is**: a floating bar (`★ 3 / 7`, Previous, Next, ✕) in a new content script,
+  `extension/jump-bar.js`. A new "Jump bar" section in Options has the switch and three styles
+  (corner pill, find bar, side rail); the popup has a quick switch. Setting:
+  `jumpBar: { enabled: true, style: 'pill' }`.
+- **Rule change**: "never insert nodes into host pages" now has one exception, the bar's
+  `<bh-jump-bar>` host. The popup closes on the first click outside it, and the side panel
+  needs a new permission, so the bar has to be on the page.
+- **Counts changed**: the toolbar badge and popup now count stops, so a thumbnail and its title
+  are one item, and items the page isn't showing don't count. Some sites show a lower number
+  than before.
+- **Found while planning**: a custom rule can give a whole series one key, which would have
+  merged a full episode list into one stop. `stopId` uses the page URL for those.
+- **Bugs the tests caught**:
+  - When a site replaced the current element, the `IntersectionObserver` fired before the
+    rescan and the place was lost. Refreshes now wait while a marked element is detached.
+  - Two links to one item at the top and bottom of a page merged when nothing saved was in
+    between. Merging now also needs them within 300 px (`near`).
+- Checked on real YouTube search results: 4 saved videos, every jump landed on screen, and all
+  58 tiles had the same position and size with the bar off and on.
+- State: 27/27 unit, 34/34 e2e passing.
+
+### 2.8 Jump bar: the landing glow from the mockup (2026-12-19)
+- **Report**: after a jump it wasn't always clear which item was the current one; the mockup
+  had an animation that the build didn't.
+- **Cause**: the glow was left out of 2.7. The ring's `box-shadow` is `!important`, and
+  `!important` beats animations, so the mockup's keyframes can't work on a host page.
+- **Fix**: the ring is built from two registered custom properties, and `jump-bar.js` animates
+  those with `element.animate()`. 30 px glow in the marker colour → ring, 0.5 s. It is held
+  wide until the item stops moving, so on a long scroll it isn't over before you arrive.
+- Also from the mockup: the current text link gets a stronger tint (45%), and the ring is black
+  on light pages and white on dark ones (`onDark` reads the background behind the item).
+- Tests first: per-frame recording of the ring for an item on screen and one far away, dark
+  page, reduced motion. Checked on real YouTube; no tile moved.
+- State: 27/27 unit, 36/36 e2e passing.
+
 ---
 
 ## Frozen facts (keep consistent everywhere)
@@ -192,5 +230,7 @@ A specific, dated record of what was built and decided. Read this when picking u
 - Permissions are exactly `bookmarks` + `storage`; settings are `chrome.storage.local`, never sync.
 - YouTube keys are `youtube:<11-char id>`; custom-rule keys are `id:<capture group 1>`.
 - Precedence: custom rule > adapter > generic.
+- `<bh-jump-bar>` is the only node ever added to a host page. The toolbar badge, popup and jump
+  bar show the same number: stops, not marked elements.
 - Exact matching is the only behaviour: no Series mode, no match-mode control, no
   `matchModes` setting (since 2026-12-13).

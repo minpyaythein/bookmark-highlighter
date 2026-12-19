@@ -12,7 +12,7 @@
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*"],
-      "js": ["lib.js", "content.js"],
+      "js": ["lib.js", "jump-bar.js", "content.js"],
       "run_at": "document_idle"
     }
   ],

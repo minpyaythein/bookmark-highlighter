@@ -1,5 +1,6 @@
 /*
- * Bookmark Highlighter — content script (runs after lib.js on every http(s) page).
+ * Bookmark Highlighter — content script (runs after lib.js and jump-bar.js on
+ * every http(s) page).
  *
  * 1. Ask the background for this site's bookmark keys (once, and again when the
  *    index changes).
@@ -8,9 +9,11 @@
  * 3. Every scan also UNMARKS elements that no longer match — YouTube reuses tile
  *    elements and just swaps their hrefs.
  * 4. Only sites with at least one bookmark get a MutationObserver.
+ * 5. Hand the marked elements to the jump bar, which also does the counting.
  *
- * Marking is attribute + injected CSS only. We never insert nodes into the host
- * page, so our own work can't retrigger the childList observer.
+ * Marking is attribute + injected CSS only. The jump bar's host element is the one
+ * node we add to a page; nothing else may, and a scan that finds no change must not
+ * write, or our own work would retrigger the childList observer.
  */
 (() => {
   'use strict';
@@ -40,6 +43,7 @@
   let queue = Promise.resolve();
   let styleEl = null;
   const parseCache = new Map();
+  const jumpBar = globalThis.BHJumpBar.create({ onCount: report, isAlive: () => !shutdownIfOrphaned() });
 
   // --- extension plumbing ----------------------------------------------------
 
@@ -55,6 +59,7 @@
   function shutdownIfOrphaned() {
     if (alive()) return false;
     stopObserving();
+    jumpBar.destroy();
     return true;
   }
 
@@ -120,6 +125,24 @@
   line-height: inherit !important;
   text-shadow: 0 0 1px rgb(0 0 0 / 0.45) !important;
   pointer-events: none !important;
+}
+/* The jump bar's current item: a gap, then a ring, black on light pages and white on
+   dark ones. jump-bar.js animates the two registered properties for the landing glow;
+   animating box-shadow itself would lose to our own !important. */
+@property --bh-ring { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --bh-ring-color { syntax: "<color>"; inherits: false; initial-value: #000; }
+[data-bh-current] { --bh-gap: 2px; --bh-gap-color: #fff; --bh-ring: 4px; --bh-ring-color: #000; }
+[data-bh-current="dark"] { --bh-gap-color: #000; --bh-ring-color: #fff; }
+[data-bh-saved="tile"][data-bh-current] {
+  box-shadow: 0 0 0 calc(var(--bh-marker-width) + var(--bh-gap)) var(--bh-gap-color),
+    0 0 0 calc(var(--bh-marker-width) + var(--bh-gap) + var(--bh-ring)) var(--bh-ring-color) !important;
+}
+[data-bh-saved="link"][data-bh-current] {
+  --bh-gap: 3px;
+  --bh-ring: 2px;
+  background-color: color-mix(in srgb, var(--bh-marker) 45%, transparent) !important;
+  box-shadow: 0 0 0 var(--bh-gap) var(--bh-gap-color),
+    0 0 0 calc(var(--bh-gap) + var(--bh-ring)) var(--bh-ring-color) !important;
 }`;
 
   function varsCss() {
@@ -225,7 +248,7 @@
     firstMutationAt = 0;
     if (shutdownIfOrphaned()) return;
 
-    const wanted = new Map(); // element -> kind
+    const wanted = new Map(); // element -> { el, kind, id }, in page order
     if (enabled && keys.size) {
       ensureStyle();
       for (const a of document.querySelectorAll('a[href]')) {
@@ -233,15 +256,17 @@
         const hit = parseHref(a.href);
         if (!hit || hit.site !== site || !keys.has(hit.key)) continue;
         const [el, kind] = targetFor(a);
-        if (wanted.get(el) !== 'tile') wanted.set(el, kind);
+        const seen = wanted.get(el);
+        if (!seen) wanted.set(el, { el, kind, id: L.stopId(hit, a.href) });
+        else if (kind === 'tile') seen.kind = kind;
       }
     }
     // Stale markers first: a recycled tile whose href changed must lose its badge.
     for (const el of document.querySelectorAll('[' + ATTR + ']')) {
       if (!wanted.has(el)) unmark(el);
     }
-    for (const [el, kind] of wanted) mark(el, kind);
-    report(wanted.size);
+    for (const { el, kind } of wanted.values()) mark(el, kind);
+    jumpBar.setItems(Array.from(wanted.values())); // reports the count
   }
 
   // Debounced (250 ms) with a max wait, so a page that never stops mutating
@@ -319,7 +344,10 @@
       return;
     }
     if (msg.type === 'getStatus') {
-      queue.then(() => sendResponse(status()));
+      queue.then(() => {
+        jumpBar.refresh();
+        sendResponse(status());
+      });
       return true;
     }
   });
@@ -330,12 +358,14 @@
     for (const k of Object.keys(changes)) next[k] = changes[k].newValue;
     settings = L.withDefaults(Object.assign({}, settings, next));
     if (changes.marker && styleEl) ensureStyle();
+    if (changes.jumpBar) jumpBar.configure(settings.jumpBar);
     if (changes.disabledSites) queueRefresh();
     // customRules: the background rebuilds the index and sends 'indexChanged'.
   });
 
   chrome.storage.local.get(null).then((raw) => {
     settings = L.withDefaults(raw);
+    jumpBar.configure(settings.jumpBar);
     queueRefresh();
   });
 })();

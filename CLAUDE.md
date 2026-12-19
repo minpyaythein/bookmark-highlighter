@@ -56,9 +56,22 @@ example.com) are intentionally not matched in v0.1.
 **Every scan unmarks stale elements first.** YouTube recycles tile elements and swaps
 hrefs. Marking is attributes (`data-bh-saved="tile|link"`, plus `data-bh-pos` /
 `data-bh-disp` when we had to touch inline `position`/`display`) + one injected `<style>`.
-Never insert nodes into host pages, and never write to the DOM in a scan unless
-something changed — our own childList mutation would retrigger the observer
-(this bug happened once; the "goes quiet" e2e test guards it).
+Never insert nodes into host pages — the jump bar's `<bh-jump-bar>` is the single
+exception — and never write to the DOM in a scan unless something changed: our own
+childList mutation would retrigger the observer (this bug happened once; the "goes quiet"
+e2e tests guard it).
+
+**The jump bar owns the count.** `content.js` hands marked elements to `jump-bar.js`
+(`setItems`), which drops the ones not being shown, groups neighbours that are the same item
+(`lib.groupStops`), and reports the number of stops. Toolbar badge, popup and bar all use
+that number, also when the bar is switched off. Things that look removable but aren't:
+- Refreshes between scans are skipped while a marked element is detached. The scan that
+  follows may find its replacement; refreshing earlier loses the user's place.
+- `stopId` uses the page URL for custom-rule keys, because one key can cover a whole series.
+- The bar's events stop at its shadow root, so they don't trigger the site's own handlers.
+- The landing glow animates registered custom properties (`--bh-ring`, `--bh-ring-color`)
+  with `element.animate()`. Animating `box-shadow` itself loses to our `!important`, and a CSS
+  `animation` on the tile would replace the site's own.
 
 **Never change the containing block of host content.** `position: relative` on a link
 whose image is `position: absolute` against an ancestor outside the link collapses the
@@ -74,7 +87,7 @@ and debounce only the tab notification (`indexChanged`). Imports are coalesced v
 
 **Settings are `chrome.storage.local` only, never sync.** Shape: `lib.defaultSettings()`.
 Popup/options write storage; content scripts react through `storage.onChanged`
-(`marker`, `disabledSites`); `customRules` changes go through the background (rebuild →
+(`marker`, `disabledSites`, `jumpBar`); `customRules` changes go through the background (rebuild →
 `indexChanged`).
 
 **No `tabs` permission.** The popup cannot read `tab.url`; it asks the content script
@@ -92,6 +105,8 @@ whose capture group is the show slug. Don't bring back a disabled "soon" control
 - `extension/lib.js` — matcher, adapters, settings defaults, small helpers.
 - `extension/background.js` — index, bookmark/storage listeners, `getKeys`, badge.
 - `extension/content.js` — scan / mark / unmark / observe; `getStatus` for the popup.
+- `extension/jump-bar.js` — the floating Next / Previous bar, current item, and the count
+  (content script, loaded between `lib.js` and `content.js`).
 - `extension/popup/`, `extension/options/` — UI per the design; `extension/ui/tokens.css` shared tokens.
 - `tests/unit/` — node:test; `tests/e2e/` — Playwright fixtures, spec, fixture pages.
 - `scripts/make-icons.js` — dev-only icon renderer (PNG output is committed).

@@ -34,8 +34,8 @@ test.describe('generic sites', () => {
     }));
     expect(look).toEqual({ outline: 'rgb(34, 197, 94)', width: '6px', badge: '"★"' });
 
-    // Toolbar badge: card-1, card-2, text-4, text-4-again, lazy-6.
-    await expect.poll(() => badgeTexts(sw)).toContain('5');
+    // Toolbar badge: card-1, card-2, text-4 + text-4-again (one item, twice in a row), lazy-6.
+    await expect.poll(() => badgeTexts(sw)).toContain('4');
   });
 
   test('follows bookmark changes live without a reload', async ({ page, sw, server }) => {
@@ -238,8 +238,8 @@ test.describe('extension pages', () => {
     }, listingTab);
     await popup.goto(`chrome-extension://${extensionId}/popup/popup.html`);
 
-    // card-1, text-4, text-4-again
-    await expect(popup.locator('#count')).toHaveText('3');
+    // card-1, text-4 + text-4-again (the same item twice in a row counts once)
+    await expect(popup.locator('#count')).toHaveText('2');
     await expect(popup.locator('#match-note')).toHaveText(
       'Marks a tile only when that exact episode or chapter is bookmarked.',
     );

@@ -268,6 +268,67 @@
   color: var(--bh-marker);
 }
 
+/* Jump bar: each style is a small picture of a page with the bar in its spot */
+.jump-styles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 160px));
+  gap: 12px;
+}
+.jump-style {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 8px 10px;
+  border: 1px solid var(--bh-border-strong);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--bh-text);
+  font: 500 12px var(--bh-font);
+  text-align: center;
+  cursor: pointer;
+}
+.jump-style[aria-pressed="true"] {
+  border-color: var(--bh-accent);
+  background: var(--bh-accent-soft);
+}
+.jump-style:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.jump-pic {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: 6px;
+  background: var(--bh-surface-2);
+  overflow: hidden;
+}
+.jump-pic::after {
+  content: "";
+  position: absolute;
+  background: var(--bh-accent);
+}
+[data-jump-style="pill"] .jump-pic::after {
+  right: 6%;
+  bottom: 9%;
+  width: 34%;
+  height: 13%;
+  border-radius: 999px;
+}
+[data-jump-style="find"] .jump-pic::after {
+  right: 6%;
+  top: 9%;
+  width: 38%;
+  height: 14%;
+  border-radius: 3px;
+}
+[data-jump-style="rail"] .jump-pic::after {
+  right: 0;
+  top: 26%;
+  width: 9%;
+  height: 48%;
+  border-radius: 3px 0 0 3px;
+}
+
 /* Tables (disabled sites, rules) */
 .table {
   display: flex;

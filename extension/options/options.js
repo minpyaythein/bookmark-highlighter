@@ -11,6 +11,7 @@
   let settings = L.defaultSettings();
   let editingId = null;
   const thicknessButtons = document.querySelectorAll('[data-thickness]');
+  const jumpStyleButtons = document.querySelectorAll('[data-jump-style]');
 
   const save = (patch) => chrome.storage.local.set(patch);
 
@@ -84,6 +85,23 @@
     settings.marker = Object.assign({}, settings.marker, patch);
     renderMarker();
     save({ marker: settings.marker });
+  }
+
+  // --- Jump bar ----------------------------------------------------------------
+
+  function renderJumpBar() {
+    const { enabled, style } = settings.jumpBar;
+    $('jump-toggle').setAttribute('aria-checked', String(enabled));
+    for (const b of jumpStyleButtons) {
+      b.setAttribute('aria-pressed', String(style === b.dataset.jumpStyle));
+      b.disabled = !enabled;
+    }
+  }
+
+  function setJumpBar(patch) {
+    settings.jumpBar = Object.assign({}, settings.jumpBar, patch);
+    renderJumpBar();
+    save({ jumpBar: settings.jumpBar });
   }
 
   // --- Disabled sites ----------------------------------------------------------
@@ -220,6 +238,7 @@
 
   function renderAll() {
     renderMarker();
+    renderJumpBar();
     renderDisabled();
     renderRules();
   }
@@ -234,12 +253,14 @@
   $('badge-text').addEventListener('input', (e) => setMarker({ text: e.target.value }));
   $('outline-toggle').addEventListener('click', () => setMarker({ outline: !settings.marker.outline }));
   for (const b of thicknessButtons) b.addEventListener('click', () => setMarker({ thickness: b.dataset.thickness }));
+  $('jump-toggle').addEventListener('click', () => setJumpBar({ enabled: !settings.jumpBar.enabled }));
+  for (const b of jumpStyleButtons) b.addEventListener('click', () => setJumpBar({ style: b.dataset.jumpStyle }));
   $('add-site-form').addEventListener('submit', addSite);
   $('rule-form').addEventListener('submit', saveRule);
   $('cancel-edit').addEventListener('click', resetForm);
   for (const id of ['f-domain', 'f-pattern', 'f-sample']) $(id).addEventListener('input', updateTestLine);
 
-  // Keep in sync with the popup (e.g. a site switched off there while this tab is open).
+  // Keep in sync with the popup (a site or the jump bar switched off there while this tab is open).
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     const next = {};
@@ -247,6 +268,7 @@
     settings = L.withDefaults(Object.assign({}, settings, next));
     if (changes.disabledSites) renderDisabled();
     if (changes.marker) renderMarker();
+    if (changes.jumpBar) renderJumpBar();
     if (changes.customRules) renderRules();
   });
 

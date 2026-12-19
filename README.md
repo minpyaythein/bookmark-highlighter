@@ -42,7 +42,11 @@ page itself to tell me. It was also my first Chrome MV3 extension.
   trailing slashes are ignored when comparing URLs.
 - **Live** — bookmark something and the page updates without a reload; lazily loaded
   (infinite-scroll) items are marked as they appear.
-- **Toolbar count** — the icon badge shows how many saved items are on the current page.
+- **Jump bar** — a small floating bar with Next and Previous that takes you through the
+  saved items on a page, like Ctrl+F does with its matches. Three styles (corner pill, find
+  bar, side rail) in Options; switch it off there or in the popup.
+- **Toolbar count** — the icon badge shows how many saved items are on the current page. A
+  thumbnail and its title link count as one.
 - **Per-site switch** — pause markers on any site from the popup; manage the list in Options.
 - **Your marker, your style** — ten colours or any custom one, badge text, and an outline
   you can set to thin, medium or thick (or off), with a live preview.
@@ -122,4 +126,5 @@ show's slug, like the `night-shift` rule above.
 - `DEVELOPMENT_LOG.md` — dated record of what was built and why.
 - `CLAUDE.md` — repo conventions for AI assistants.
 - `docs/superpowers/specs/2026-12-11-bookmark-highlighter-design.md` — the approved spec.
+- `docs/superpowers/specs/2026-12-19-jump-bar-design.md` — the jump bar's design.
 - `docs/design/bookmark-highlighter-final.html` — the UI design (open in a browser).

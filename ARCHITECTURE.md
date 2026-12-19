@@ -71,7 +71,8 @@ whose capture group is the show slug (§8).
             siteForHost → 'youtube' → reply {site:'youtube', keys:[...only YouTube keys]}
 [5] content: no keys? → report 0, no observer (pages without bookmarks cost nothing)
 [6] content: scan(): parse each a[href] → tileSelector? mark the tile : mark the link
-            unmark anything marked that no longer matches → report count → badge "12"
+            unmark anything marked that no longer matches
+            → jumpBar.setItems(): group into stops, draw the bar → report count → badge "12"
 [7] MutationObserver (childList + href attrs) → debounced 250 ms, max wait 1 s → scan()
 [8] User bookmarks a video → worker: indexPromise = null; 400 ms later rebuild once,
     send {type:'indexChanged'} to every tab → content re-runs [3]–[6]
@@ -110,7 +111,7 @@ have no tile selector, so there's nothing to over-mark.
 
 ### Scan = mark + unmark (`extension/content.js`)
 ```js
-    const wanted = new Map(); // element -> kind
+    const wanted = new Map(); // element -> { el, kind, id }, in page order
     if (enabled && keys.size) {
       ensureStyle();
       for (const a of document.querySelectorAll('a[href]')) {
@@ -118,15 +119,17 @@ have no tile selector, so there's nothing to over-mark.
         const hit = parseHref(a.href);
         if (!hit || hit.site !== site || !keys.has(hit.key)) continue;
         const [el, kind] = targetFor(a);
-        if (wanted.get(el) !== 'tile') wanted.set(el, kind);
+        const seen = wanted.get(el);
+        if (!seen) wanted.set(el, { el, kind, id: L.stopId(hit, a.href) });
+        else if (kind === 'tile') seen.kind = kind;
       }
     }
     // Stale markers first: a recycled tile whose href changed must lose its badge.
     for (const el of document.querySelectorAll('[' + ATTR + ']')) {
       if (!wanted.has(el)) unmark(el);
     }
-    for (const [el, kind] of wanted) mark(el, kind);
-    report(wanted.size);
+    for (const { el, kind } of wanted.values()) mark(el, kind);
+    jumpBar.setItems(Array.from(wanted.values())); // reports the count
 ```
 Each scan recomputes the whole desired state and diffs it against the DOM. There's no
 incremental bookkeeping that could drift. That's what makes YouTube's element recycling
@@ -134,7 +137,8 @@ safe: an `<ytd-rich-item-renderer>` that now shows a different video simply isn'
 `wanted`, so it gets unmarked. `parseHref` caches by href string, so a rescan of a
 1,000-link page is a few Map lookups.
 
-Marking is **attributes + one `<style>`**, never inserted nodes. The tile gets an
+Marking is **attributes + one `<style>`**, never inserted nodes (the jump bar below is the
+one exception). The tile gets an
 `outline` plus an `::after` pill badge. `isolation: isolate` keeps the badge's z-index
 inside the tile, so it can't float above YouTube's sticky header. Inline `position` is
 touched only when the element was `static`, and that's recorded in `data-bh-pos` so
@@ -147,6 +151,47 @@ link `position: relative` would hijack the image's containing block and collapse
 thumbnail to 0×0. So when the media is absolutely positioned against an ancestor
 *outside* the link, that ancestor is marked instead (`outsidePositionedBox`). It's
 already positioned, so the host layout doesn't change at all.
+
+### The jump bar (`extension/jump-bar.js`)
+A floating bar that steps through the saved items like Ctrl+F. It's the only node the
+extension adds to a page: one `<bh-jump-bar>` with a shadow root, fixed-position and 0×0, so
+the site's CSS can't touch it and it can't move the layout. It exists only while it shows.
+
+What it steps through are **stops**, not marked elements. A thumbnail and its title are two
+marked links but one item, so neighbours with the same id that are also near each other merge:
+```js
+      if (!stop || stop.id !== id || !near(stop.els[stop.els.length - 1], el)) {
+        stop = { id, main: el, els: [] };
+        stops.push(stop);
+        hasTile = false;
+      }
+```
+Three things made it harder than it looks:
+- **Not everything marked is visible.** YouTube keeps old pages hidden in the DOM. Stops are
+  filtered with `checkVisibility()`, and an `IntersectionObserver` with a huge margin notices
+  when a tab or menu opens, because a class change is invisible to the MutationObserver.
+- **Sites replace elements.** The current item is remembered by identity, not by node. And if a
+  marked element has just been detached, the bar waits for the next scan before deciding the
+  item is gone:
+```js
+    function refresh() {
+      if (!isAlive() || items.some(({ el }) => !el.isConnected)) return;
+      update();
+    }
+```
+- **Whose scroll was it?** If you scroll away by hand, Next continues from what's on screen.
+  So scroll events caused by our own smooth jump must not count as yours.
+
+The landing glow animates two registered custom properties (`@property --bh-ring`,
+`--bh-ring-color`) through `element.animate()`. Animating `box-shadow` directly does nothing,
+because `!important` beats animations, and a CSS `animation` on the tile would replace the
+site's own. It starts paused and plays once the item has stopped moving:
+```js
+        still = top === last && onScreen(el) ? still + 1 : 0;
+        last = top;
+        if (still >= LANDED_FRAMES || performance.now() > giveUp) mine.play();
+        else requestAnimationFrame(wait);
+```
 
 ### Debounce with a max wait (`extension/content.js`)
 ```js
@@ -185,7 +230,9 @@ tabs' `getKeys` calls all hit a warm index.
 
 | Where | What |
 |---|---|
-| `lib.js` `defaultSettings()` | Storage shape: `marker {color,text,outline,thickness}`, `disabledSites[]`, `customRules[{id,domain,pattern}]`. |
+| `lib.js` `defaultSettings()` | Storage shape: `marker {color,text,outline,thickness}`, `disabledSites[]`, `customRules[{id,domain,pattern}]`, `jumpBar {enabled,style}`. |
+| `lib.js` `JUMP_BAR_STYLES` | `pill` (bottom right, default), `find` (top right), `rail` (right edge). Their CSS is in `jump-bar.js`. |
+| `jump-bar.js` `SAME_STOP_PX` | 300 px: links to one item further apart than this are separate stops. |
 | `lib.js` `TRACKING_PARAMS` + `utm_*` | Query params ignored by generic matching. |
 | `lib.js` `ADAPTERS` | Site adapters (`youtube` today): hosts, ID extractor, tile selector. |
 | `lib.js` `SWATCHES`, `BADGE_PRESETS` | Ten marker colours (+ badge ink per colour) and badge-text presets. A custom colour is any other `marker.color`; `inkFor` gives it black or white badge text. |
@@ -202,7 +249,7 @@ tabs' `getKeys` calls all hit a warm index.
 |---|---|
 | "What happens when the service worker dies?" | Nothing breaks. The index is a lazily rebuilt cache, tab badges persist in Chrome, and listeners are registered at top level so events wake the worker. |
 | "How do you avoid sending 50k bookmarks to every page?" | The index is bucketed by site; `getKeys(host)` returns one bucket. |
-| "Why can't your observer loop on itself?" | The attribute filter is `href` only, and we never insert nodes. The one DOM write we make (the stylesheet) only happens when the CSS actually changes. An e2e test asserts the page goes completely quiet. |
+| "Why can't your observer loop on itself?" | The attribute filter is `href` only, and every write happens only when something changed: the stylesheet, and the jump bar's one node going in or out. The bar's text lives in a shadow root the observer can't see. An e2e test asserts the page goes completely quiet. |
 | "How do you test a Chrome extension?" | Playwright persistent context with `--load-extension`. Bookmarks are created via `serviceWorker.evaluate(chrome.bookmarks.create)`, pages are served locally, youtube.com is faked with `context.route`. |
 | "How did you know the tests can actually fail?" | I sabotaged the unmark loop and watched the YouTube recycling test fail before restoring it. |
 | "Why is the popup's count from the content script, not the worker?" | The content script knows the live DOM. Without the `tabs` permission the popup can't even read the tab URL, so it asks the page directly. |
@@ -225,9 +272,10 @@ tabs' `getKeys` calls all hit a warm index.
    index stores `series:<adapter>:<slug>` with `site = adapter name`, which is
    domain-free, so it survives mirror domains. Nothing in the code reserves it now.
 3. **Host CSS can still win occasionally.** Badges are `::after` with `!important`, but a
-   host `!important` rule or `overflow: hidden` on an ancestor can clip the outline. An
-   overlay element would be more robust, but it would mean inserting nodes into the host
-   DOM, which this design deliberately avoids.
+   host `!important` rule or `overflow: hidden` on an ancestor can clip the outline, and the
+   jump bar's ring with it. An overlay element per marker would be more robust, but it would
+   mean inserting many nodes into the host DOM and keeping them aligned, which this design
+   deliberately avoids.
 4. **One small layout exception.** An inline `<a>` wrapping an in-flow image is switched
    to `inline-block` while marked, so it has a box for the outline and badge. That can
    shift a pixel or two on odd layouts. Absolutely positioned thumbnails are handled by
@@ -239,3 +287,5 @@ tabs' `getKeys` calls all hit a warm index.
 6. **YouTube selectors will drift.** `tileSelector` is a list of current element names.
    When YouTube renames one, links still match but get the plain link style instead of the
    tile style. The fix is a one-line adapter update.
+7. **The jump bar can cover something.** A fixed bar will sit on some site's chat button or
+   header. That's why there are three positions, a ✕ for the current page, and an off switch.

@@ -40,21 +40,28 @@
   const BADGE_PRESETS = ['★', '★ Saved', 'Saved', '★ Bookmarked'];
   const BADGE_TEXT_MAX = 16;
 
+  // Where the jump bar sits: corner pill, find bar (top right) or side rail.
+  const JUMP_BAR_STYLES = ['pill', 'find', 'rail'];
+
   function defaultSettings() {
     return {
       marker: { color: '#22c55e', text: '★', outline: true, thickness: 'thick' },
       disabledSites: [], // hostnames (no port); a hostname also covers its subdomains
       customRules: [], // [{ id, domain, pattern }]
+      jumpBar: { enabled: true, style: 'pill' },
     };
   }
 
   function withDefaults(raw) {
     const d = defaultSettings();
     const r = raw || {};
+    const jumpBar = Object.assign({}, d.jumpBar, r.jumpBar);
+    if (!JUMP_BAR_STYLES.includes(jumpBar.style)) jumpBar.style = d.jumpBar.style;
     return {
       marker: Object.assign(d.marker, r.marker || {}),
       disabledSites: Array.isArray(r.disabledSites) ? r.disabledSites.slice() : d.disabledSites,
       customRules: Array.isArray(r.customRules) ? r.customRules.slice() : d.customRules,
+      jumpBar,
     };
   }
 
@@ -282,6 +289,39 @@
   }
 
   // ---------------------------------------------------------------------------
+  // Jump bar stops: what Next / Previous step through, and what gets counted
+  // ---------------------------------------------------------------------------
+
+  // Which marked links are "the same item". Normally that's the key, but a
+  // custom rule can give a whole series one key; its episodes are still
+  // different pages, so there the page itself decides.
+  function stopId(hit, href) {
+    return hit.key.startsWith('id:') ? normalizeUrl(href) : hit.key;
+  }
+
+  // Marked elements in page order ([{ el, kind, id }]) -> stops. Neighbours with
+  // the same id (a thumbnail and its title) are one stop if near(elA, elB) agrees;
+  // `main` is the element to scroll to and ring, the tile if there is one.
+  function groupStops(items, near = () => true) {
+    const stops = [];
+    let hasTile = false;
+    for (const { el, kind, id } of items) {
+      let stop = stops[stops.length - 1];
+      if (!stop || stop.id !== id || !near(stop.els[stop.els.length - 1], el)) {
+        stop = { id, main: el, els: [] };
+        stops.push(stop);
+        hasTile = false;
+      }
+      stop.els.push(el);
+      if (kind === 'tile' && !hasTile) {
+        stop.main = el;
+        hasTile = true;
+      }
+    }
+    return stops;
+  }
+
+  // ---------------------------------------------------------------------------
   // Small shared helpers
   // ---------------------------------------------------------------------------
 
@@ -301,6 +341,7 @@
     SWATCHES,
     BADGE_PRESETS,
     BADGE_TEXT_MAX,
+    JUMP_BAR_STYLES,
     ADAPTERS,
     defaultSettings,
     withDefaults,
@@ -314,6 +355,8 @@
     validatePattern,
     testRule,
     createMatcher,
+    stopId,
+    groupStops,
     formatCount,
     cssString,
   };

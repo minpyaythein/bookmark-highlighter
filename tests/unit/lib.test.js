@@ -210,7 +210,7 @@ test('withDefaults fills missing settings without sharing default objects', () =
   assert.equal(L.withDefaults({}).marker.text, '★', 'default badge is just the star');
   assert.equal(L.BADGE_PRESETS[0], '★', 'the default is the first preset');
   // Exact matching is the only behaviour, so there is no per-site match mode to store.
-  assert.deepEqual(Object.keys(L.withDefaults({ matchModes: { x: 'series' } })).sort(), ['customRules', 'disabledSites', 'marker']);
+  assert.deepEqual(Object.keys(L.withDefaults({ matchModes: { x: 'series' } })).sort(), ['customRules', 'disabledSites', 'jumpBar', 'marker']);
   assert.deepEqual(s.disabledSites, []);
   assert.deepEqual(s.customRules, []);
   s.disabledSites.push('x.com');
@@ -269,4 +269,46 @@ test('inkFor keeps badge text readable on any custom colour', () => {
         const ratio = contrast(hex, L.inkFor(hex));
         assert.ok(ratio >= 4.5, `${hex} with ${L.inkFor(hex)}: ${ratio.toFixed(2)}`);
       }
+});
+
+test('jump bar settings: on with the corner pill by default, unknown styles fall back', () => {
+  assert.deepEqual(L.JUMP_BAR_STYLES, ['pill', 'find', 'rail']);
+  assert.deepEqual(L.withDefaults({}).jumpBar, { enabled: true, style: 'pill' });
+  assert.deepEqual(L.withDefaults({ jumpBar: { enabled: false } }).jumpBar, { enabled: false, style: 'pill' });
+  assert.deepEqual(L.withDefaults({ jumpBar: { enabled: true, style: 'rail' } }).jumpBar, { enabled: true, style: 'rail' });
+  assert.equal(L.withDefaults({ jumpBar: { style: 'spiral' } }).jumpBar.style, 'pill');
+});
+
+test('groupStops: the same item marked twice in a row is one stop, led by its tile', () => {
+  const item = (id, kind, el) => ({ id, kind, el });
+  const stops = L.groupStops([
+    item('a', 'link', 'a-title'),
+    item('a', 'tile', 'a-thumb'),
+    item('b', 'link', 'b-title'),
+    item('a', 'link', 'a-again'), // same item further down the page: its own stop
+  ]);
+  assert.deepEqual(stops, [
+    { id: 'a', main: 'a-thumb', els: ['a-title', 'a-thumb'] },
+    { id: 'b', main: 'b-title', els: ['b-title'] },
+    { id: 'a', main: 'a-again', els: ['a-again'] },
+  ]);
+  assert.deepEqual(L.groupStops([]), []);
+
+  // Nothing saved in between, but far apart on the page: still two places to visit.
+  const near = (a, b) => Math.abs(a - b) < 300;
+  const els = (list) => L.groupStops(list, near).map((s) => s.els);
+  assert.deepEqual(els([item('a', 'tile', 0), item('a', 'link', 150), item('a', 'link', 4000)]), [[0, 150], [4000]]);
+});
+
+test('stopId: URL forms of one item agree, episodes of one bookmarked series do not', () => {
+  const m = L.createMatcher([{ id: 1, domain: 'anistream.example', pattern: '/watch/([a-z0-9-]+)-episode-\\d+' }]);
+  const id = (url) => L.stopId(m.parse(url), url);
+  assert.equal(id(`https://youtu.be/${ID}`), id(`https://www.youtube.com/watch?v=${ID}&pp=xyz`));
+  assert.equal(id('https://example.com/a/?utm_source=x'), id('https://example.com/a#top'));
+
+  // One key for the whole series, but each episode is its own page.
+  const ep = 'https://anistream.example/watch/night-shift-episode-';
+  assert.equal(m.parse(ep + 12).key, m.parse(ep + 13).key);
+  assert.notEqual(id(ep + 12), id(ep + 13));
+  assert.equal(id(ep + 12), id(ep + 12 + '?utm_source=x'));
 });
