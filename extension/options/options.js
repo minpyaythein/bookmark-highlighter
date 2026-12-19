@@ -10,6 +10,7 @@
 
   let settings = L.defaultSettings();
   let editingId = null;
+  const thicknessButtons = document.querySelectorAll('[data-thickness]');
 
   const save = (patch) => chrome.storage.local.set(patch);
 
@@ -27,7 +28,7 @@
     const root = document.documentElement.style;
     root.setProperty('--bh-marker', m.color);
     root.setProperty('--bh-marker-ink', L.inkFor(m.color));
-    root.setProperty('--bh-marker-width', m.outline ? '2px' : '0px');
+    root.setProperty('--bh-marker-width', L.outlineWidth(m));
     const text = (m.text || '').trim() || '★';
     for (const b of document.querySelectorAll('.pv-badge')) b.textContent = text;
   }
@@ -52,6 +53,10 @@
       }),
     );
 
+    const isSwatch = L.SWATCHES.some((s) => s.hex === m.color.toLowerCase());
+    $('custom-colour').value = m.color;
+    $('custom-colour-pill').classList.toggle('active', !isSwatch);
+
     const input = $('badge-text');
     if (document.activeElement !== input) input.value = m.text;
 
@@ -68,6 +73,10 @@
     );
 
     $('outline-toggle').setAttribute('aria-checked', String(!!m.outline));
+    for (const b of thicknessButtons) {
+      b.setAttribute('aria-pressed', String(m.thickness === b.dataset.thickness));
+      b.disabled = !m.outline;
+    }
     applyPreview();
   }
 
@@ -215,8 +224,16 @@
     renderRules();
   }
 
+  // The native picker fires "input" nonstop while dragging: only preview then.
+  // Saving would restyle every open tab each time, so that waits for "change".
+  $('custom-colour').addEventListener('input', (e) => {
+    settings.marker = Object.assign({}, settings.marker, { color: e.target.value });
+    renderMarker();
+  });
+  $('custom-colour').addEventListener('change', (e) => setMarker({ color: e.target.value }));
   $('badge-text').addEventListener('input', (e) => setMarker({ text: e.target.value }));
   $('outline-toggle').addEventListener('click', () => setMarker({ outline: !settings.marker.outline }));
+  for (const b of thicknessButtons) b.addEventListener('click', () => setMarker({ thickness: b.dataset.thickness }));
   $('add-site-form').addEventListener('submit', addSite);
   $('rule-form').addEventListener('submit', saveRule);
   $('cancel-edit').addEventListener('click', resetForm);

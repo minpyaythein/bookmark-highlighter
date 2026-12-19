@@ -78,7 +78,7 @@
   /* Page marker preview (options page) */
   --bh-marker: #22c55e;
   --bh-marker-ink: #052e16;
-  --bh-marker-width: 2px;
+  --bh-marker-width: 6px;
   --bh-marker-halo: rgb(0 0 0 / 0.35);
   --bh-link-bg: color-mix(in srgb, var(--bh-marker) 18%, transparent);
 }

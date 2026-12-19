@@ -158,6 +158,33 @@ A specific, dated record of what was built and decided. Read this when picking u
 - **No license on purpose**: the code stays all rights reserved. GitHub's terms still let
   people view and fork it on GitHub. A license can be added later if reuse is wanted.
 
+### 2.6 More colours, a custom colour picker, thicker ring (2026-12-19)
+- **Colours**: `SWATCHES` went from 5 to 10, in hue order. New: Red, Orange, Aqua, Blue and
+  Magenta. The five old ones are unchanged, so a saved colour still shows as selected.
+  Picked by measuring OKLab distance: the closest pair is 0.149 apart (it was 0.158 with five).
+- **Custom colour**: a "Custom colour" pill under the swatches wraps a native
+  `<input type="color">`. The storage shape is the same; `marker.color` is just a hex that
+  isn't a swatch. The picker fires `input` nonstop while dragging, and each save restyles
+  every open tab, so dragging only previews and closing saves:
+  ```js
+  $('custom-colour').addEventListener('change', (e) => setMarker({ color: e.target.value }));
+  ```
+- **Badge text**: `inkFor` used near-black for every non-swatch colour, which is unreadable
+  on a dark custom one. It now returns black or white by WCAG luminance, at least 4.5:1.
+- **Ring**: thicker, and now a choice. `marker.thickness` is `thin` (2 px), `medium` (4 px) or
+  `thick` (6 px, the default). Settings saved before this have no `thickness`, so they get the
+  default. The outline switch still turns the ring off and keeps the chosen level. The width
+  was written in both `content.js` and `options.js`; both now call `lib.js`:
+  ```js
+  function outlineWidth(marker) {
+    if (!marker.outline) return '0px';
+    return OUTLINE_WIDTHS[marker.thickness] || OUTLINE_WIDTHS.thick;
+  }
+  ```
+- Tests first: swatch and custom-colour contrast, level → width (unit); ring width, the
+  thickness buttons and the picker flow (e2e). Checked screenshots in dark and light.
+- State: 24/24 unit, 16/16 e2e passing.
+
 ---
 
 ## Frozen facts (keep consistent everywhere)

@@ -128,7 +128,7 @@
     return `[data-bh-saved] {
   --bh-marker: ${m.color};
   --bh-marker-ink: ${L.inkFor(m.color)};
-  --bh-marker-width: ${m.outline ? '2px' : '0px'};
+  --bh-marker-width: ${L.outlineWidth(m)};
   --bh-badge-text: ${L.cssString(text)};
 }`;
   }

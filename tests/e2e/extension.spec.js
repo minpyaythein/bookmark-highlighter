@@ -29,9 +29,10 @@ test.describe('generic sites', () => {
     // The marker is real CSS: outline in the accent colour and the badge pill.
     const look = await page.locator('#card-1').evaluate((el) => ({
       outline: getComputedStyle(el).outlineColor,
+      width: getComputedStyle(el).outlineWidth,
       badge: getComputedStyle(el, '::after').content,
     }));
-    expect(look).toEqual({ outline: 'rgb(34, 197, 94)', badge: '"★"' });
+    expect(look).toEqual({ outline: 'rgb(34, 197, 94)', width: '6px', badge: '"★"' });
 
     // Toolbar badge: card-1, card-2, text-4, text-4-again, lazy-6.
     await expect.poll(() => badgeTexts(sw)).toContain('5');
@@ -287,7 +288,84 @@ test.describe('extension pages', () => {
     await expect(options.locator('#disabled-list .row')).toHaveText(['example.comRemove']);
 
     await options.click('.swatch[title="Pink"]');
-    await expect.poll(async () => (await getStorage(sw)).marker).toEqual({ color: '#f472b6', text: '★', outline: true });
+    await expect.poll(async () => (await getStorage(sw)).marker).toEqual({ color: '#f472b6', text: '★', outline: true, thickness: 'thick' });
     expect((await getStorage(sw)).disabledSites).toEqual(['example.com']);
+  });
+
+  test('options page: outline thickness levels', async ({ context, page, sw, server, extensionId }) => {
+    await addBookmarks(sw, [`${server}/item/1`]);
+    await page.goto(`${server}/listing.html`);
+    await expect(saved(page, '#card-1')).toHaveAttribute('data-bh-saved', 'tile');
+    const ring = () => page.locator('#card-1').evaluate((el) => getComputedStyle(el).outlineWidth);
+
+    const options = await context.newPage();
+    await options.goto(`chrome-extension://${extensionId}/options/options.html`);
+    const group = options.getByRole('group', { name: 'Thickness' });
+    const level = (name) => group.getByRole('button', { name });
+    const previewRing = () => options.locator('.pv-tile').first().evaluate((el) => getComputedStyle(el).boxShadow);
+    await expect(group.getByRole('button')).toHaveText(['Thin', 'Medium', 'Thick']);
+    await expect(level('Thick')).toHaveAttribute('aria-pressed', 'true');
+
+    for (const [name, px] of [['Medium', '4px'], ['Thin', '2px']]) {
+      await level(name).click();
+      await expect(group.locator('[aria-pressed="true"]')).toHaveText([name]);
+      expect(await previewRing()).toContain(`0px 0px 0px ${px}`);
+      await expect.poll(ring).toBe(px);
+    }
+
+    // Outline off: the levels do nothing, so they are disabled; the choice is kept.
+    await options.click('#outline-toggle');
+    await expect(level('Thin')).toBeDisabled();
+    await expect.poll(ring).toBe('0px');
+    await options.reload();
+    await options.click('#outline-toggle');
+    await expect(level('Thin')).toBeEnabled();
+    await expect(level('Thin')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(ring).toBe('2px');
+  });
+
+  test('options page: custom colour is previewed while picking, then saved and applied', async ({ context, page, sw, server, extensionId }) => {
+    await addBookmarks(sw, [`${server}/item/1`]);
+    await page.goto(`${server}/listing.html`);
+    await expect(saved(page, '#card-1')).toHaveAttribute('data-bh-saved', 'tile');
+
+    const options = await context.newPage();
+    await options.goto(`chrome-extension://${extensionId}/options/options.html`);
+    const picker = options.locator('#custom-colour');
+    const checked = options.locator('.swatch[aria-checked="true"]');
+    const previewRing = () => options.locator('.pv-tile').first().evaluate((el) => getComputedStyle(el).boxShadow);
+    await expect(checked).toHaveAttribute('title', 'Green');
+    await expect(options.locator('.custom-colour')).not.toHaveClass(/active/);
+    expect(await previewRing()).toContain('rgb(34, 197, 94) 0px 0px 0px 6px');
+
+    // Dragging in the native picker fires "input" nonstop: preview only, no writes.
+    await picker.evaluate((el) => {
+      el.value = '#654321';
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(await previewRing()).toContain('rgb(101, 67, 33) 0px 0px 0px 6px');
+    expect((await getStorage(sw)).marker).toBeUndefined();
+
+    // Closing it fires "change": saved, and open pages follow.
+    await picker.fill('#123456');
+    await expect.poll(async () => (await getStorage(sw)).marker).toEqual({ color: '#123456', text: '★', outline: true, thickness: 'thick' });
+    await expect(checked).toHaveCount(0);
+    await expect(options.locator('.custom-colour')).toHaveClass(/active/);
+    await expect
+      .poll(() =>
+        page.locator('#card-1').evaluate((el) => ({
+          outline: getComputedStyle(el).outlineColor,
+          badgeBg: getComputedStyle(el, '::after').backgroundColor,
+          badgeInk: getComputedStyle(el, '::after').color,
+        })),
+      )
+      .toEqual({ outline: 'rgb(18, 52, 86)', badgeBg: 'rgb(18, 52, 86)', badgeInk: 'rgb(255, 255, 255)' });
+
+    // Still there after a reload; picking a swatch takes over again.
+    await options.reload();
+    await expect(picker).toHaveValue('#123456');
+    await options.click('.swatch[title="Blue"]');
+    await expect(checked).toHaveAttribute('title', 'Blue');
+    await expect(options.locator('.custom-colour')).not.toHaveClass(/active/);
   });
 });

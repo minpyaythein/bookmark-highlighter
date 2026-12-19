@@ -44,7 +44,8 @@ page itself to tell me. It was also my first Chrome MV3 extension.
   (infinite-scroll) items are marked as they appear.
 - **Toolbar count** — the icon badge shows how many saved items are on the current page.
 - **Per-site switch** — pause markers on any site from the popup; manage the list in Options.
-- **Your marker, your style** — colour, badge text and outline on/off, with a live preview.
+- **Your marker, your style** — ten colours or any custom one, badge text, and an outline
+  you can set to thin, medium or thick (or off), with a live preview.
 - **Custom site rules** — teach it any site with a regex (first capture group = content
   ID), with a built-in "test with a URL" checker.
 - **Local only** — settings stay in `chrome.storage.local` (never synced), no network

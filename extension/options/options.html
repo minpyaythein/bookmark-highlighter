@@ -36,6 +36,11 @@
             <div class="field">
               <span class="label" id="l-colour">Colour</span>
               <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="l-colour"></div>
+              <label class="preset custom-colour" id="custom-colour-pill">
+                <span class="custom-dot" aria-hidden="true"></span>
+                Custom colour
+                <input type="color" id="custom-colour" />
+              </label>
             </div>
             <div class="field">
               <label class="label" for="badge-text">Badge text</label>
@@ -48,6 +53,14 @@
                 <span class="muted-sm">Badge only when off</span>
               </div>
               <button class="bh-switch" id="outline-toggle" role="switch" aria-checked="true" aria-labelledby="l-outline"></button>
+            </div>
+            <div class="field" role="group" aria-labelledby="l-thickness">
+              <span class="label" id="l-thickness">Thickness</span>
+              <div class="presets">
+                <button class="preset" type="button" data-thickness="thin">Thin</button>
+                <button class="preset" type="button" data-thickness="medium">Medium</button>
+                <button class="preset" type="button" data-thickness="thick">Thick</button>
+              </div>
             </div>
           </div>
           <div class="preview" aria-label="Marker preview">

@@ -121,7 +121,8 @@
 }
 .swatches {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .swatch {
   width: 28px;
@@ -133,6 +134,40 @@
 }
 .swatch[aria-checked="true"] {
   box-shadow: 0 0 0 2px var(--bh-bg), 0 0 0 4px var(--swatch);
+}
+.custom-colour {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+}
+.custom-colour.active {
+  border-color: var(--bh-accent);
+  background: var(--bh-accent-soft);
+}
+.custom-colour:has(input:focus-visible) {
+  outline: 2px solid var(--bh-accent);
+  outline-offset: 2px;
+}
+.custom-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2);
+}
+.custom-colour.active .custom-dot {
+  background: var(--bh-marker);
+}
+/* The real input covers the pill invisibly, so a click opens the native picker. */
+.custom-colour input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
 }
 .badge-input {
   max-width: 260px;
@@ -156,6 +191,10 @@
 .preset[aria-pressed="true"] {
   border-color: var(--bh-accent);
   background: var(--bh-accent-soft);
+}
+.preset:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 .switch-row {
   display: flex;
@@ -186,7 +225,7 @@
 .preview-tiles {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 16px;
 }
 .pv-tile {
   position: relative;

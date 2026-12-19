@@ -185,10 +185,11 @@ tabs' `getKeys` calls all hit a warm index.
 
 | Where | What |
 |---|---|
-| `lib.js` `defaultSettings()` | Storage shape: `marker {color,text,outline}`, `disabledSites[]`, `customRules[{id,domain,pattern}]`. |
+| `lib.js` `defaultSettings()` | Storage shape: `marker {color,text,outline,thickness}`, `disabledSites[]`, `customRules[{id,domain,pattern}]`. |
 | `lib.js` `TRACKING_PARAMS` + `utm_*` | Query params ignored by generic matching. |
 | `lib.js` `ADAPTERS` | Site adapters (`youtube` today): hosts, ID extractor, tile selector. |
-| `lib.js` `SWATCHES`, `BADGE_PRESETS` | Marker colours (+ badge ink per colour) and badge-text presets from the design. |
+| `lib.js` `SWATCHES`, `BADGE_PRESETS` | Ten marker colours (+ badge ink per colour) and badge-text presets. A custom colour is any other `marker.color`; `inkFor` gives it black or white badge text. |
+| `lib.js` `OUTLINE_WIDTHS` | Ring thickness per `marker.thickness` level: thin 2 px, medium 4 px, thick 6 px (default). `outlineWidth(marker)` resolves it for the content script and the options preview. |
 | `content.js` `SCAN_DEBOUNCE_MS` / `SCAN_MAX_WAIT_MS` | 250 ms / 1000 ms rescan timing. |
 | `background.js` `REBUILD_DEBOUNCE_MS`, `BADGE_BG/FG` | 400 ms tab-notify debounce; toolbar badge colours `#22c55e` / `#052e16`. |
 | `ui/tokens.css` | Design tokens (dark default, light via `prefers-color-scheme`). |

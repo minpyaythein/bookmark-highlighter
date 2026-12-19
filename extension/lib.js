@@ -18,22 +18,31 @@
   // Settings (chrome.storage.local only — never sync)
   // ---------------------------------------------------------------------------
 
-  // Marker swatches from the design (options page). `ink` is the text colour on
-  // the badge pill — a deep shade of the same hue so the badge stays readable.
+  // Marker swatches (options page), in hue order and picked to be easy to tell
+  // apart. `ink` is the text colour on the badge pill — a deep shade of the same
+  // hue, or white where the swatch itself is too dark for that to be readable.
   const SWATCHES = [
-    { hex: '#22c55e', name: 'Green', ink: '#052e16' },
+    { hex: '#dc2626', name: 'Red', ink: '#ffffff' },
+    { hex: '#f97316', name: 'Orange', ink: '#431407' },
     { hex: '#facc15', name: 'Yellow', ink: '#422006' },
+    { hex: '#22c55e', name: 'Green', ink: '#052e16' },
+    { hex: '#5eead4', name: 'Aqua', ink: '#042f2e' },
     { hex: '#38bdf8', name: 'Sky', ink: '#082f49' },
-    { hex: '#f472b6', name: 'Pink', ink: '#500724' },
+    { hex: '#2563eb', name: 'Blue', ink: '#ffffff' },
     { hex: '#a78bfa', name: 'Violet', ink: '#2e1065' },
+    { hex: '#c026d3', name: 'Magenta', ink: '#ffffff' },
+    { hex: '#f472b6', name: 'Pink', ink: '#500724' },
   ];
+
+  // Ring around marked tiles, by `marker.thickness` level.
+  const OUTLINE_WIDTHS = { thin: '2px', medium: '4px', thick: '6px' };
 
   const BADGE_PRESETS = ['★', '★ Saved', 'Saved', '★ Bookmarked'];
   const BADGE_TEXT_MAX = 16;
 
   function defaultSettings() {
     return {
-      marker: { color: '#22c55e', text: '★', outline: true },
+      marker: { color: '#22c55e', text: '★', outline: true, thickness: 'thick' },
       disabledSites: [], // hostnames (no port); a hostname also covers its subdomains
       customRules: [], // [{ id, domain, pattern }]
     };
@@ -49,9 +58,23 @@
     };
   }
 
+  // Shared by the content script and the options preview.
+  function outlineWidth(marker) {
+    if (!marker.outline) return '0px';
+    return OUTLINE_WIDTHS[marker.thickness] || OUTLINE_WIDTHS.thick;
+  }
+
+  // Badge text colour for a marker colour. Custom colours get black or white,
+  // whichever contrasts more (WCAG): that is at least 4.5:1 on any colour.
   function inkFor(hex) {
-    const s = SWATCHES.find((x) => x.hex.toLowerCase() === String(hex).toLowerCase());
-    return s ? s.ink : '#0b0f0d';
+    const h = String(hex).toLowerCase();
+    const s = SWATCHES.find((x) => x.hex === h);
+    if (s) return s.ink;
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(h.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.179 ? '#ffffff' : '#000000';
   }
 
   // ---------------------------------------------------------------------------
@@ -281,6 +304,7 @@
     ADAPTERS,
     defaultSettings,
     withDefaults,
+    outlineWidth,
     inkFor,
     normalizeHost,
     hostnameOf,

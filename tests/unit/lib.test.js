@@ -206,7 +206,7 @@ test('formatCount follows the toolbar badge rules', () => {
 
 test('withDefaults fills missing settings without sharing default objects', () => {
   const s = L.withDefaults({ marker: { text: 'Saved' } });
-  assert.deepEqual(s.marker, { color: '#22c55e', text: 'Saved', outline: true });
+  assert.deepEqual(s.marker, { color: '#22c55e', text: 'Saved', outline: true, thickness: 'thick' });
   assert.equal(L.withDefaults({}).marker.text, '★', 'default badge is just the star');
   assert.equal(L.BADGE_PRESETS[0], '★', 'the default is the first preset');
   // Exact matching is the only behaviour, so there is no per-site match mode to store.
@@ -221,4 +221,52 @@ test('cssString escapes badge text for CSS content', () => {
   assert.equal(L.cssString('★ Saved'), '"★ Saved"');
   assert.equal(L.cssString('a"b\\c'), '"a\\"b\\\\c"');
   assert.equal(L.cssString('line\nbreak'), '"line break"');
+});
+
+// WCAG contrast ratio, computed here so the test doesn't trust lib.js's own maths.
+function contrast(a, b) {
+  const lum = (hex) => {
+    const [r, g, bl] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  };
+  const [x, y] = [lum(a), lum(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+test('marker swatches: ten different colours, each with readable badge text', () => {
+  assert.equal(L.SWATCHES.length, 10);
+  assert.equal(new Set(L.SWATCHES.map((s) => s.hex)).size, 10);
+  assert.equal(new Set(L.SWATCHES.map((s) => s.name)).size, 10);
+  // The v0.1 colours stay, so nobody's saved choice drops out of the swatch row.
+  for (const hex of ['#22c55e', '#facc15', '#38bdf8', '#f472b6', '#a78bfa']) {
+    assert.ok(L.SWATCHES.some((s) => s.hex === hex), hex);
+  }
+  for (const s of L.SWATCHES) {
+    assert.equal(L.inkFor(s.hex.toUpperCase()), s.ink, 'hex case does not matter');
+    assert.ok(contrast(s.hex, s.ink) >= 4.5, `${s.name}: ${contrast(s.hex, s.ink).toFixed(2)}`);
+  }
+});
+
+test('outlineWidth follows the thickness level and the outline switch', () => {
+  const width = (marker) => L.outlineWidth(L.withDefaults({ marker }).marker);
+  assert.equal(width({ thickness: 'thin' }), '2px');
+  assert.equal(width({ thickness: 'medium' }), '4px');
+  assert.equal(width({ thickness: 'thick' }), '6px');
+  assert.equal(width({ color: '#38bdf8', text: '★', outline: true }), '6px', 'saved before levels existed');
+  assert.equal(width({ thickness: 'huge' }), '6px', 'unknown level falls back to the default');
+  assert.equal(width({ thickness: 'thin', outline: false }), '0px');
+});
+
+test('inkFor keeps badge text readable on any custom colour', () => {
+  const steps = ['00', '33', '66', '99', 'cc', 'ff'];
+  for (const r of steps)
+    for (const g of steps)
+      for (const b of steps) {
+        const hex = `#${r}${g}${b}`;
+        const ratio = contrast(hex, L.inkFor(hex));
+        assert.ok(ratio >= 4.5, `${hex} with ${L.inkFor(hex)}: ${ratio.toFixed(2)}`);
+      }
 });
